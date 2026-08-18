@@ -14,6 +14,7 @@ import 'package:hotel_manager/view_admin/admin_booking_detail_screen.dart';
 import 'package:hotel_manager/view_admin/admin_booking_screen.dart';
 import 'package:hotel_manager/view_admin/admin_dashboard_screen.dart';
 import 'package:hotel_manager/view_admin/admin_edit_rooms.dart';
+import 'package:hotel_manager/view_admin/admin_room_detail_screen.dart';
 import 'package:hotel_manager/view_admin/admin_rooms_screen.dart';
 import 'package:hotel_manager/view_admin/admin_update_account.dart';
 import 'package:hotel_manager/view_admin/admin_users_screen.dart';
@@ -65,6 +66,7 @@ class MyApp extends StatelessWidget {
         '/admin/users/detail': (context) => const AdminAccountDetailScreen(),
         '/admin/users/update': (context) => const AdminUpdateAccountScreen(),
         '/admin/bookings/detail': (context) => const AdminBookingDetailScreen(),
+        '/admin/rooms/detail': (context) => const AdminRoomDetailScreen(),
       },
     );
   }

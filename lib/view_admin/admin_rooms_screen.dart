@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:hotel_manager/view_admin/admin_add_room.dart';
 import 'package:hotel_manager/view_admin/admin_drawer.dart';
-import 'package:hotel_manager/view_admin/admin_edit_rooms.dart';
+
 
 class AdminRoomsScreen extends StatefulWidget {
   const AdminRoomsScreen({super.key});
@@ -25,50 +24,51 @@ class _AdminRoomsScreenState extends State<AdminRoomsScreen> {
 
     // TODO: BACKEND - Call API: GET /api/v1/admin/rooms
     await Future.delayed(const Duration(milliseconds: 300));
+
     setState(() {
       _rooms = [
         {
           "RoomID": 1,
           "RoomNumber": "101",
-          "FK_RoomTypeID": 1,
+          "RoomType": "Standard Single",
           "Price": 500000,
           "Status": "Available",
-          "Description": "Phòng VIP",
+          "Description": "Phòng đơn đầy đủ tiện nghi cơ bản, máy lạnh, wifi.",
         },
         {
           "RoomID": 2,
-          "RoomNumber": "102",
-          "FK_RoomTypeID": 2,
-          "Price": 750000,
+          "RoomNumber": "201",
+          "RoomType": "Deluxe Double",
+          "Price": 1200000,
           "Status": "Occupied",
-          "Description": "Phòng đôi",
+          "Description": "Phòng đôi cao cấp, hướng nhìn ra thành phố.",
         },
       ];
       _isLoading = false;
     });
   }
 
-  void _deleteRoom(int roomId) async {
-    // TODO: BACKEND - Call API: DELETE /api/v1/admin/rooms/$roomId
-    _fetchRooms();
+  void _navigateToAddRoom() async {
+    final isAdded = await Navigator.pushNamed(context, '/admin/rooms/add');
+    if (isAdded == true) {
+      _fetchRooms(); // Tải lại danh sách sau khi thêm thành công
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Quản lý phòng')),
-      drawer: const AdminDrawer(),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          // Chuyển sang màn hình tạo phòng riêng
-          final isUpdated = await Navigator.pushNamed(
-            context,
-            '/admin/rooms/add',
-          );
-          if (isUpdated == true) _fetchRooms();
-        },
-        child: const Icon(Icons.add),
+      appBar: AppBar(
+        title: const Text('Quản lý phòng'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: 'Thêm phòng mới',
+            onPressed: _navigateToAddRoom,
+          ),
+        ],
       ),
+      drawer: const AdminDrawer(),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView.builder(
@@ -78,38 +78,30 @@ class _AdminRoomsScreenState extends State<AdminRoomsScreen> {
                 final room = _rooms[index];
                 return Card(
                   child: ListTile(
-                    title: Text(
-                      'Phòng ${room['RoomNumber']}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(
-                      'Giá: ${room['Price']} VNĐ | Trạng thái: ${room['Status']}',
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit, color: Colors.blue),
-                          onPressed: () async {
-                            // Chuyển sang màn hình sửa phòng riêng kèm arguments
-                            final isUpdated = await Navigator.pushNamed(
-                              context,
-                              '/admin/rooms/edit',
-                              arguments: room,
-                            );
-                            if (isUpdated == true) _fetchRooms();
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.red),
-                          onPressed: () => _deleteRoom(room['RoomID']),
-                        ),
-                      ],
-                    ),
+                    leading: CircleAvatar(child: Text(room['RoomNumber'])),
+                    title: Text('${room['RoomType']} - ${room['Price']} VNĐ'),
+                    subtitle: Text('Trạng thái: ${room['Status']}'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      final isUpdated = await Navigator.pushNamed(
+                        context,
+                        '/admin/rooms/detail',
+                        arguments: room,
+                      );
+
+                      if (isUpdated == true) {
+                        _fetchRooms();
+                      }
+                    },
                   ),
                 );
               },
             ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _navigateToAddRoom,
+        icon: const Icon(Icons.add),
+        label: const Text('Thêm phòng'),
+      ),
     );
   }
 }
