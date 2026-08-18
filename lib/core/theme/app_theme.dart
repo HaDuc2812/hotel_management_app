@@ -7,7 +7,7 @@ class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
+      colorScheme: .fromSeed(
         seedColor: primaryColor,
         primary: primaryColor,
         secondary: accentColor,
