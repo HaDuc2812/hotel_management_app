@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/admin_service.dart';
 
 class AdminBookingDetailScreen extends StatefulWidget {
   const AdminBookingDetailScreen({super.key});
@@ -12,7 +13,7 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
   Map<String, dynamic>? _booking;
   bool _isLoading = true;
   bool _isInit = true;
-  String _selectedStatus = 'Pending';
+  String _selectedStatus = 'PENDING';
 
   @override
   void didChangeDependencies() {
@@ -21,56 +22,44 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map<String, dynamic>) {
         _booking = args;
-        _selectedStatus = _booking!['Status'] ?? 'Pending';
-        _fetchBookingDetails(_booking!['BookingID']);
-      } else {
-        setState(() => _isLoading = false);
+        _selectedStatus = _booking!['Status'] ?? 'PENDING';
       }
+      setState(() => _isLoading = false);
       _isInit = false;
     }
   }
 
-  void _fetchBookingDetails(dynamic bookingId) async {
-    setState(() => _isLoading = true);
-
-    // TODO: BACKEND - Call API: GET /api/v1/admin/bookings/$bookingId
-    // Expected response format:
-    // {
-    //   "BookingID": 101,
-    //   "CustomerName": "Nguyễn Văn A",
-    //   "CustomerEmail": "customer@gmail.com",
-    //   "CustomerPhone": "0987654321",
-    //   "RoomNumber": "101",
-    //   "RoomType": "Deluxe",
-    //   "CheckIn": "2026-08-20",
-    //   "CheckOut": "2026-08-22",
-    //   "TotalPrice": 1000000,
-    //   "PaymentStatus": "Paid", // "Paid" | "Unpaid"
-    //   "Status": "Confirmed" // "Pending" | "Confirmed" | "Cancelled" | "CheckedIn" | "CheckedOut"
-    // }
-
-    await Future.delayed(const Duration(milliseconds: 300));
-    setState(() => _isLoading = false);
-  }
-
   void _updateBookingStatus() async {
     if (_booking == null) return;
+    final bookingId = _booking!['_id'] ?? _booking!['BookingID'];
 
-    // TODO: BACKEND - Call API: PUT /api/v1/admin/bookings/${_booking!['BookingID']}/status
-    // Payload: { "Status": _selectedStatus }
+    setState(() => _isLoading = true);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Cập nhật trạng thái đơn #${_booking!['BookingID']} thành công!',
-        ),
-      ),
+    final result = await AdminService.updateBookingStatus(
+      bookingId.toString(),
+      _selectedStatus,
     );
 
-    Navigator.pop(
-      context,
-      true,
-    ); // Trả về true để reload danh sách AdminBookingsScreen
+    setState(() => _isLoading = false);
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Cập nhật trạng thái đơn thành $_selectedStatus!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      Navigator.pop(context, true); // Reload danh sách
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Cập nhật trạng thái thất bại!'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   @override
@@ -208,29 +197,29 @@ class _AdminBookingDetailScreenState extends State<AdminBookingDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(
-                            value: _selectedStatus,
+                            initialValue: _selectedStatus.toUpperCase(),
                             decoration: const InputDecoration(
                               border: OutlineInputBorder(),
                             ),
                             items: const [
                               DropdownMenuItem(
-                                value: 'Pending',
+                                value: 'PENDING',
                                 child: Text('Chờ xử lý (Pending)'),
                               ),
                               DropdownMenuItem(
-                                value: 'Confirmed',
+                                value: 'CONFIRMED',
                                 child: Text('Đã xác nhận (Confirmed)'),
                               ),
                               DropdownMenuItem(
-                                value: 'CheckedIn',
+                                value: 'CHECKED_IN',
                                 child: Text('Đã nhận phòng (Checked In)'),
                               ),
                               DropdownMenuItem(
-                                value: 'CheckedOut',
+                                value: 'CHECKED_OUT',
                                 child: Text('Đã trả phòng (Checked Out)'),
                               ),
                               DropdownMenuItem(
-                                value: 'Cancelled',
+                                value: 'CANCELLED',
                                 child: Text('Hủy đơn (Cancelled)'),
                               ),
                             ],

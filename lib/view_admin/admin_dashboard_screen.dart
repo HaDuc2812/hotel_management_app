@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_manager/view_admin/admin_drawer.dart';
+import '../../services/admin_service.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -21,23 +22,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   void _fetchDashboardStats() async {
     setState(() => _isLoading = true);
 
-    // TODO: BACKEND - Call API: GET /api/v1/admin/dashboard-stats
-    // Expected response format:
-    // {
-    //   "totalRooms": 20,
-    //   "activeBookings": 8,
-    //   "totalRevenue": 15000000,
-    //   "totalUsers": 45
-    // }
+    final result = await AdminService.getDashboardStats();
 
-    await Future.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
+
     setState(() {
-      _stats = {
-        "totalRooms": 20,
-        "activeBookings": 8,
-        "totalRevenue": 15000000,
-        "totalUsers": 45,
-      };
+      if (result['success'] == true) {
+        _stats = result['data'];
+      } else {
+        _stats = {
+          "totalRooms": 0,
+          "activeBookings": 0,
+          "totalRevenue": 0,
+          "totalCustomers": 0,
+        };
+      }
       _isLoading = false;
     });
   }
@@ -56,33 +55,34 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 children: [
                   GridView.count(
                     crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 1.85,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
                       _buildStatCard(
                         'Tổng phòng',
-                        '${_stats['totalRooms']}',
-                        Icons.meeting_room,
+                        '${_stats['totalRooms'] ?? 0}',
+                        Icons.meeting_room_outlined,
                         Colors.blue,
                       ),
                       _buildStatCard(
                         'Đơn đặt phòng',
-                        '${_stats['activeBookings']}',
-                        Icons.book_online,
+                        '${_stats['activeBookings'] ?? 0}',
+                        Icons.book_online_outlined,
                         Colors.orange,
                       ),
                       _buildStatCard(
                         'Doanh thu',
-                        '${_stats['totalRevenue']}đ',
-                        Icons.attach_money,
+                        _formatCurrency(_stats['totalRevenue']),
+                        Icons.payments_outlined,
                         Colors.green,
                       ),
                       _buildStatCard(
                         'Khách hàng',
-                        '${_stats['totalUsers']}',
-                        Icons.people,
+                        '${_stats['totalCustomers'] ?? _stats['totalUsers'] ?? 0}',
+                        Icons.people_outline,
                         Colors.purple,
                       ),
                     ],
@@ -90,7 +90,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   const SizedBox(height: 24),
                   const Text(
                     'Quản lý hệ thống',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
                   ListTile(
@@ -120,6 +120,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
+  String _formatCurrency(dynamic amount) {
+    if (amount == null) return '0₫';
+    final num val =
+        amount is num ? amount : (num.tryParse(amount.toString()) ?? 0);
+    final formatted = val.toInt().toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]}.',
+        );
+    return '$formatted₫';
+  }
+
   Widget _buildStatCard(
     String title,
     String value,
@@ -127,21 +138,52 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     Color color,
   ) {
     return Card(
-      elevation: 2,
+      elevation: 1.5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, size: 36, color: color),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withAlpha(25),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 22, color: color),
             ),
-            Text(
-              title,
-              style: const TextStyle(color: Colors.grey, fontSize: 12),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ],
         ),

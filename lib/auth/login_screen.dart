@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -13,90 +14,67 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
 
   void _handleLogin() async {
-    setState(() => _isLoading = true);
-
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
-    /*
-    ===========================================================================
-    TODO: BACKEND INTEGRATION (API CALL & JWT STORAGE)
-    ===========================================================================
-    
-    1. Call API Auth Login:
-       final response = await http.post(
-         Uri.parse('https://api.yourhotel.com/api/v1/auth/login'),
-         headers: {'Content-Type': 'application/json'},
-         body: jsonEncode({
-           'email': email,
-           'password': password,
-         }),
-       );
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng nhập đầy đủ Email và Mật khẩu!')),
+      );
+      return;
+    }
 
-    2. Response Format Expected:
-       {
-         "statusCode": 200,
-         "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-         "user": {
-           "id": 10,
-           "email": "staff@hotel.com",
-           "fullName": "Nguyen Van A",
-           "role": "STAFF" // Options: "ADMIN", "STAFF", "CUSTOMER"
-         }
-       }
+    setState(() => _isLoading = true);
 
-    3. Save Token & Role using Flutter Secure Storage / Shared Preferences:
-       final storage = const FlutterSecureStorage();
-       await storage.write(key: 'jwt_token', value: responseData['token']);
-       await storage.write(key: 'user_role', value: responseData['user']['role']);
+    // Gọi API Backend Node.js thực tế
+    final result = await AuthService.login(email, password);
 
-    4. Route dynamic based on user.role received from Backend:
-       switch (responseData['user']['role']) {
-         case 'ADMIN':
-           Navigator.pushNamedAndRemoveUntil(context, '/admin/dashboard', (route) => false);
-           break;
-         case 'STAFF':
-           Navigator.pushNamedAndRemoveUntil(context, '/staff/room-matrix', (route) => false);
-           break;
-         case 'CUSTOMER':
-           Navigator.pushNamedAndRemoveUntil(context, '/customer/rooms', (route) => false);
-           break;
-       }
-    ===========================================================================
-    */
-
-    // Demo Delay để giả lập gọi API
-    await Future.delayed(const Duration(milliseconds: 500));
     setState(() => _isLoading = false);
 
     if (!mounted) return;
 
-    // Giả lập phân quyền cứng (Hardcoded Mock Data cho Demo)
-    if (email == 'admin@hotel.com' && password == '123456') {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/admin/dashboard',
-        (route) => false,
+    if (result['success'] == true) {
+      final user = result['data']['user'];
+      final role = user['role'] ?? 'CUSTOMER';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Đăng nhập thành công! Chào ${user['fullName']} ($role)'),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 2),
+        ),
       );
-    } else if (email == 'staff@hotel.com' && password == '123456') {
-      // Route chính dành cho Staff: Sơ đồ phòng 5 tầng & Quản lý Walk-in
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/staff/dashboard',
-        (route) => false,
-      );
-    } else if (email == 'customer@gmail.com' && password == '123456') {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/customer/home',
-        (route) => false,
-      );
+
+      // Phân luồng màn hình theo Role thực tế nhận từ MongoDB:
+      switch (role) {
+        case 'ADMIN':
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/admin/dashboard',
+            (route) => false,
+          );
+          break;
+        case 'STAFF':
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/staff/dashboard',
+            (route) => false,
+          );
+          break;
+        case 'CUSTOMER':
+        default:
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/customer/home',
+            (route) => false,
+          );
+          break;
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Email hoặc mật khẩu không đúng! (Chọn tài khoản demo bên dưới)',
-          ),
+        SnackBar(
+          content: Text(result['message'] ?? 'Đăng nhập thất bại!'),
+          backgroundColor: Colors.red,
         ),
       );
     }

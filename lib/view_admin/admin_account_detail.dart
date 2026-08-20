@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/admin_service.dart';
 
 class AdminAccountDetailScreen extends StatefulWidget {
   const AdminAccountDetailScreen({super.key});
@@ -20,7 +21,7 @@ class _AdminAccountDetailScreenState extends State<AdminAccountDetailScreen> {
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map<String, dynamic>) {
         _user = args;
-        _fetchUserDetails(_user!['UserID']);
+        _fetchUserDetails(_user!['_id'] ?? _user!['UserID']);
       } else {
         setState(() => _isLoading = false);
       }
@@ -29,22 +30,73 @@ class _AdminAccountDetailScreenState extends State<AdminAccountDetailScreen> {
   }
 
   void _fetchUserDetails(dynamic userId) async {
+    if (userId == null) return;
     setState(() => _isLoading = true);
 
-    // TODO: BACKEND - Call API: GET /api/v1/admin/users/$userId
-    // Expected response format:
-    // {
-    //   "UserID": 1,
-    //   "FullName": "Nguyễn Văn A",
-    //   "Email": "nguyenvana@gmail.com",
-    //   "Phone": "0987654321",
-    //   "Role": "Customer", // "Admin" | "Customer" | "Staff"
-    //   "Status": "Active", // "Active" | "Blocked"
-    //   "CreatedAt": "2026-01-15"
-    // }
+    final result = await AdminService.getUserById(userId.toString());
 
-    await Future.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      final item = result['data'];
+      final role = item['roleId'];
+      final createdAtStr = item['createdAt'] != null ? item['createdAt'].toString().split('T')[0] : '';
+
+      setState(() {
+        _user = {
+          "_id": item['_id'],
+          "UserID": item['_id'],
+          "FullName": item['fullName'] ?? '',
+          "Email": item['email'] ?? '',
+          "Phone": item['phone'] ?? '',
+          "Address": item['address'] ?? '',
+          "AvatarUrl": item['avatarUrl'] ?? '',
+          "Role": role is Map ? (role['roleName'] ?? 'CUSTOMER') : 'CUSTOMER',
+          "Status": "Active",
+          "CreatedAt": createdAtStr,
+        };
+      });
+    }
+
     setState(() => _isLoading = false);
+  }
+
+  void _deleteUser() async {
+    if (_user == null) return;
+    final userId = _user!['_id'] ?? _user!['UserID'];
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xác nhận xóa tài khoản'),
+        content: Text('Bạn có chắc chắn muốn xóa tài khoản ${_user!['Email']} không?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Xóa', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    final result = await AdminService.deleteUser(userId.toString());
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Đã xóa tài khoản!'), backgroundColor: Colors.green),
+      );
+      Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Không thể xóa tài khoản!'), backgroundColor: Colors.red),
+      );
+    }
   }
 
   @override
@@ -60,7 +112,7 @@ class _AdminAccountDetailScreenState extends State<AdminAccountDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Tài khoản #${_user?['UserID'] ?? ''}'),
+        title: Text('Tài khoản #${_user?['FullName'] ?? ''}'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
@@ -70,17 +122,21 @@ class _AdminAccountDetailScreenState extends State<AdminAccountDetailScreen> {
             icon: const Icon(Icons.edit),
             tooltip: 'Chỉnh sửa tài khoản',
             onPressed: () async {
-              // Chuyển sang màn hình Cập nhật tài khoản
               final isUpdated = await Navigator.pushNamed(
                 context,
                 '/admin/users/update',
-                arguments: _user, // Truyền Data dạng Map
+                arguments: _user,
               );
 
               if (isUpdated == true) {
-                _fetchUserDetails(_user!['UserID']);
+                _fetchUserDetails(_user!['_id'] ?? _user!['UserID']);
               }
             },
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete, color: Colors.white),
+            tooltip: 'Xóa tài khoản',
+            onPressed: _deleteUser,
           ),
         ],
       ),
@@ -114,7 +170,7 @@ class _AdminAccountDetailScreenState extends State<AdminAccountDetailScreen> {
                   ),
                   const SizedBox(height: 4),
                   Chip(
-                    label: Text(_user?['Role'] ?? 'Customer'),
+                    label: Text(_user?['Role'] ?? 'CUSTOMER'),
                     backgroundColor: Colors.blue.shade50,
                   ),
                   const SizedBox(height: 20),
@@ -131,7 +187,13 @@ class _AdminAccountDetailScreenState extends State<AdminAccountDetailScreen> {
                         ListTile(
                           leading: const Icon(Icons.phone_outlined),
                           title: const Text('Số điện thoại'),
-                          subtitle: Text(_user?['Phone'] ?? 'N/A'),
+                          subtitle: Text(_user?['Phone'] ?? 'Chưa cập nhật'),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.home_outlined),
+                          title: const Text('Địa chỉ'),
+                          subtitle: Text(_user?['Address'] ?? 'Chưa cập nhật'),
                         ),
                         const Divider(height: 1),
                         ListTile(

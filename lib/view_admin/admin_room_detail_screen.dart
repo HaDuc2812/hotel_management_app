@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/admin_service.dart';
 
 class AdminRoomDetailScreen extends StatefulWidget {
   const AdminRoomDetailScreen({super.key});
@@ -11,7 +12,7 @@ class _AdminRoomDetailScreenState extends State<AdminRoomDetailScreen> {
   Map<String, dynamic>? _room;
   bool _isLoading = false;
   bool _isInit = true;
-  String _selectedStatus = 'Available';
+  String _selectedStatus = 'AVAILABLE';
 
   @override
   void didChangeDependencies() {
@@ -20,38 +21,107 @@ class _AdminRoomDetailScreenState extends State<AdminRoomDetailScreen> {
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map<String, dynamic>) {
         _room = args;
-        _selectedStatus = _room!['Status'] ?? 'Available';
-        _fetchRoomDetail(_room!['RoomID']);
+        _selectedStatus = _room!['Status'] ?? 'AVAILABLE';
+        _fetchRoomDetail(_room!['_id'] ?? _room!['RoomID']);
       }
       _isInit = false;
     }
   }
 
   void _fetchRoomDetail(dynamic roomId) async {
+    if (roomId == null) return;
     setState(() => _isLoading = true);
 
-    // TODO: BACKEND - Call API: GET /api/v1/admin/rooms/$roomId
-    await Future.delayed(const Duration(milliseconds: 300));
+    final result = await AdminService.getRoomById(roomId.toString());
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      final item = result['data'];
+      final roomType = item['roomTypeId'];
+      setState(() {
+        _room = {
+          "_id": item['_id'],
+          "RoomID": item['_id'],
+          "RoomNumber": item['roomNumber'] ?? '',
+          "RoomType": roomType is Map ? (roomType['typeName'] ?? '') : '',
+          "RoomTypeID": roomType is Map ? roomType['_id'] : null,
+          "Price": item['price'] ?? 0,
+          "Status": item['status'] ?? 'AVAILABLE',
+          "Description": item['description'] ?? '',
+        };
+        _selectedStatus = item['status'] ?? 'AVAILABLE';
+      });
+    }
 
     setState(() => _isLoading = false);
   }
 
   void _updateRoomStatus() async {
     if (_room == null) return;
+    final roomId = _room!['_id'] ?? _room!['RoomID'];
 
-    // TODO: BACKEND - Call API: PUT /api/v1/admin/rooms/${_room!['RoomID']}/status
-    // Payload: { "Status": _selectedStatus }
+    final result = await AdminService.updateRoom(
+      id: roomId.toString(),
+      status: _selectedStatus,
+    );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Đã cập nhật trạng thái phòng ${_room!['RoomNumber']}'),
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Đã cập nhật trạng thái phòng ${_room!['RoomNumber']} thành $_selectedStatus'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      Navigator.pop(context, true); // Reload danh sách
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Cập nhật thất bại'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _deleteRoom() async {
+    if (_room == null) return;
+    final roomId = _room!['_id'] ?? _room!['RoomID'];
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xác nhận xóa phòng'),
+        content: Text('Bạn có chắc chắn muốn xóa phòng ${_room!['RoomNumber']} không?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Xóa', style: TextStyle(color: Colors.white)),
+          ),
+        ],
       ),
     );
 
-    Navigator.pop(
-      context,
-      true,
-    ); // Trả về true để reload danh sách AdminRoomsScreen
+    if (confirm != true) return;
+
+    final result = await AdminService.deleteRoom(roomId.toString());
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Đã xóa phòng thành công!'), backgroundColor: Colors.green),
+      );
+      Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Không thể xóa phòng!'), backgroundColor: Colors.red),
+      );
+    }
   }
 
   @override
@@ -70,6 +140,13 @@ class _AdminRoomDetailScreenState extends State<AdminRoomDetailScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete, color: Colors.white),
+            tooltip: 'Xóa phòng',
+            onPressed: _deleteRoom,
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -145,15 +222,19 @@ class _AdminRoomDetailScreenState extends State<AdminRoomDetailScreen> {
                             ),
                             items: const [
                               DropdownMenuItem(
-                                value: 'Available',
+                                value: 'AVAILABLE',
                                 child: Text('Còn trống (Available)'),
                               ),
                               DropdownMenuItem(
-                                value: 'Occupied',
+                                value: 'OCCUPIED',
                                 child: Text('Đang có khách (Occupied)'),
                               ),
                               DropdownMenuItem(
-                                value: 'Maintenance',
+                                value: 'CLEANING',
+                                child: Text('Đang dọn dẹp (Cleaning)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'MAINTENANCE',
                                 child: Text('Bảo trì (Maintenance)'),
                               ),
                             ],

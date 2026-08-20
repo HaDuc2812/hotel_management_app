@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/admin_service.dart';
 
 class AdminUpdateAccountScreen extends StatefulWidget {
   const AdminUpdateAccountScreen({super.key});
@@ -13,10 +14,10 @@ class _AdminUpdateAccountScreenState extends State<AdminUpdateAccountScreen> {
 
   final _fullNameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
 
-  int? _userId;
-  String _role = 'Customer';
-  String _status = 'Active';
+  String? _userId;
+  String _role = 'CUSTOMER';
 
   bool _isInit = true;
   bool _isSubmitting = false;
@@ -29,11 +30,11 @@ class _AdminUpdateAccountScreenState extends State<AdminUpdateAccountScreen> {
           ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
 
       if (user != null) {
-        _userId = user['UserID'];
+        _userId = (user['_id'] ?? user['UserID'])?.toString();
         _fullNameCtrl.text = user['FullName'] ?? '';
         _phoneCtrl.text = user['Phone'] ?? '';
-        _role = user['Role'] ?? 'Customer';
-        _status = user['Status'] ?? 'Active';
+        _addressCtrl.text = user['Address'] ?? '';
+        _role = (user['Role'] ?? 'CUSTOMER').toString().toUpperCase();
       }
       _isInit = false;
     }
@@ -43,27 +44,33 @@ class _AdminUpdateAccountScreenState extends State<AdminUpdateAccountScreen> {
     if (_formKey.currentState!.validate() && _userId != null) {
       setState(() => _isSubmitting = true);
 
-      final payload = {
-        "FullName": _fullNameCtrl.text.trim(),
-        "Phone": _phoneCtrl.text.trim(),
-        "Role": _role,
-        "Status": _status,
-      };
+      final result = await AdminService.updateUser(
+        id: _userId!,
+        fullName: _fullNameCtrl.text.trim(),
+        phone: _phoneCtrl.text.trim(),
+        address: _addressCtrl.text.trim(),
+        roleName: _role,
+      );
 
-      // TODO: BACKEND - Call API: PUT /api/v1/admin/users/$_userId
-      // Payload: payload
-
-      await Future.delayed(const Duration(milliseconds: 500));
       setState(() => _isSubmitting = false);
 
-      if (mounted) {
+      if (!mounted) return;
+
+      if (result['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cập nhật tài khoản thành công!')),
+          const SnackBar(
+            content: Text('Cập nhật thông tin tài khoản thành công!'),
+            backgroundColor: Colors.green,
+          ),
         );
-        Navigator.pop(
-          context,
-          true,
-        ); // Trả về true để làm mới trang Detail/List
+        Navigator.pop(context, true); // Trả về true để reload
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Cập nhật thất bại!'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }
@@ -72,6 +79,7 @@ class _AdminUpdateAccountScreenState extends State<AdminUpdateAccountScreen> {
   void dispose() {
     _fullNameCtrl.dispose();
     _phoneCtrl.dispose();
+    _addressCtrl.dispose();
     super.dispose();
   }
 
@@ -99,7 +107,7 @@ class _AdminUpdateAccountScreenState extends State<AdminUpdateAccountScreen> {
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Vui lòng nhập họ tên'
+                    ? 'Vui lòng nhập họ và tên'
                     : null,
               ),
               const SizedBox(height: 16),
@@ -111,53 +119,30 @@ class _AdminUpdateAccountScreenState extends State<AdminUpdateAccountScreen> {
                   labelText: 'Số điện thoại',
                   border: OutlineInputBorder(),
                 ),
-                validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Vui lòng nhập số điện thoại'
-                    : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _addressCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Địa chỉ',
+                  border: OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 16),
 
               DropdownButtonFormField<String>(
-                value: _role,
+                initialValue: _role,
                 decoration: const InputDecoration(
-                  labelText: 'Vai trò (Role)',
+                  labelText: 'Vai trò (Phân quyền)',
                   border: OutlineInputBorder(),
                 ),
                 items: const [
-                  DropdownMenuItem(
-                    value: 'Customer',
-                    child: Text('Customer (Khách hàng)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Staff',
-                    child: Text('Staff (Nhân viên)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Admin',
-                    child: Text('Admin (Quản trị viên)'),
-                  ),
+                  DropdownMenuItem(value: 'CUSTOMER', child: Text('Khách hàng (Customer)')),
+                  DropdownMenuItem(value: 'STAFF', child: Text('Nhân viên lễ tân (Staff)')),
+                  DropdownMenuItem(value: 'ADMIN', child: Text('Quản trị viên (Admin)')),
                 ],
                 onChanged: (val) => setState(() => _role = val!),
-              ),
-              const SizedBox(height: 16),
-
-              DropdownButtonFormField<String>(
-                value: _status,
-                decoration: const InputDecoration(
-                  labelText: 'Trạng thái tài khoản',
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'Active',
-                    child: Text('Active (Đang hoạt động)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Blocked',
-                    child: Text('Blocked (Đã bị khóa)'),
-                  ),
-                ],
-                onChanged: (val) => setState(() => _status = val!),
               ),
               const SizedBox(height: 24),
 
