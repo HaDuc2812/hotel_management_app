@@ -23,6 +23,7 @@ import 'package:hotel_manager/view_staff/create_walkin_screen.dart';
 import 'package:hotel_manager/view_staff/staff_room_detail_screen.dart';
 import 'package:hotel_manager/view_staff/staff_dashboard_screen.dart';
 import 'package:hotel_manager/view_staff/room_matrix.dart';
+import 'package:hotel_manager/view_staff/staff_bookings_screen.dart';
 void main() {
   runApp(const MyApp());
 }
@@ -56,9 +57,9 @@ class MyApp extends StatelessWidget {
         '/customer/booking-confirmation': (context) => const BackButton(),
         '/customer/my-bookings': (context) => const MyBookingsScreen(),
 
-        // 3. STAFF / RECEPTIONIST FLOW (Nhân viên lễ tân)s
         '/staff/dashboard': (context) => const StaffDashboardScreen(),
         '/staff/room-matrix': (context) => const RoomMatrixScreen(),
+        '/staff/bookings': (context) => const StaffBookingsScreen(),
         '/staff/staff-room-detail': (context) {
           final roomData =
               ModalRoute.of(context)!.settings.arguments

@@ -35,24 +35,46 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
           final room = item['roomId'];
           final roomType = (room is Map) ? room['roomTypeId'] : null;
 
-          final checkInStr = item['checkInDate'] != null
-              ? item['checkInDate'].toString().split('T')[0]
-              : '';
-          final checkOutStr = item['checkOutDate'] != null
-              ? item['checkOutDate'].toString().split('T')[0]
-              : '';
+          String checkInStr = '';
+          String checkOutStr = '';
+          if (item['checkInDate'] != null) {
+            try {
+              final dt = DateTime.parse(item['checkInDate'].toString()).toLocal();
+              checkInStr = '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+            } catch (_) {
+              checkInStr = item['checkInDate'].toString().split('T')[0];
+            }
+          }
+          if (item['checkOutDate'] != null) {
+            try {
+              final dt = DateTime.parse(item['checkOutDate'].toString()).toLocal();
+              checkOutStr = '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+            } catch (_) {
+              checkOutStr = item['checkOutDate'].toString().split('T')[0];
+            }
+          }
 
           String custName = 'Khách vãng lai';
           String custEmail = '';
           String custPhone = '';
 
-          if (user is Map) {
-            custName = (user['fullName'] ?? item['customerName'] ?? 'Khách vãng lai').toString();
-            custEmail = (user['email'] ?? '').toString();
-            custPhone = (user['phone'] ?? item['phone'] ?? '').toString();
-          } else {
-            custName = (item['customerName'] ?? 'Khách vãng lai').toString();
-            custPhone = (item['phone'] ?? '').toString();
+          final formName = item['customerName']?.toString().trim();
+          final formPhone = item['phone']?.toString().trim();
+
+          if (formName != null && formName.isNotEmpty) {
+            custName = formName;
+          } else if (user is Map && user['fullName'] != null && user['fullName'].toString().trim().isNotEmpty) {
+            custName = user['fullName'].toString().trim();
+          }
+
+          if (formPhone != null && formPhone.isNotEmpty) {
+            custPhone = formPhone;
+          } else if (user is Map && user['phone'] != null) {
+            custPhone = user['phone'].toString().trim();
+          }
+
+          if (user is Map && user['email'] != null) {
+            custEmail = user['email'].toString().trim();
           }
 
           String rNum = '';

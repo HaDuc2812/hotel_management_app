@@ -1,55 +1,5 @@
 import 'package:flutter/material.dart';
-
-/*
-================================================================================
-TODO: BACKEND INTEGRATION - ROOM MATRIX API
-================================================================================
-1. API Endpoint:
-   GET /api/v1/staff/rooms/matrix
-
-2. Query Parameters (Optional):
-   - floor (int): Lọc theo tầng nếu Backend muốn paginate/load từng tầng.
-   - status (String): Lọc theo trạng thái phòng (AVAILABLE, OCCUPIED,...).
-
-3. Headers:
-   {
-     "Authorization": "Bearer <JWT_TOKEN>",
-     "Content-Type": "application/json"
-   }
-
-4. Expected Response JSON Payload (HTTP 200 OK):
-   {
-     "statusCode": 200,
-     "message": "Room matrix fetched successfully",
-     "data": [
-       {
-         "roomId": 1,
-         "number": "101",
-         "floor": 1,
-         "type": "SINGLE",          // Enum: SINGLE | DOUBLE | VIP | SUITE
-         "status": "AVAILABLE",      // Enum: AVAILABLE | OCCUPIED | CLEANING | MAINTENANCE
-         "guestName": null,         // String? (Tên khách nếu phòng đang có người)
-         "phone": null,             // String? (SĐT khách)
-         "pricePerNight": 500000    // double
-       },
-       {
-         "roomId": 2,
-         "number": "102",
-         "floor": 1,
-         "type": "DOUBLE",
-         "status": "OCCUPIED",
-         "guestName": "Nguyễn Văn An",
-         "phone": "0901234567",
-         "pricePerNight": 800000
-       }
-     ]
-   }
-
-5. Business Logic Notes for Backend Dev:
-   - Các enum `status` bắt buộc gửi về chuẩn chuỗi in hoa: 'AVAILABLE', 'OCCUPIED', 'CLEANING', 'MAINTENANCE'.
-   - Mảng trả về nên được sắp xếp tăng dần theo `floor` và `number`.
-================================================================================
-*/
+import '../../services/staff_service.dart';
 
 class RoomMatrixScreen extends StatefulWidget {
   const RoomMatrixScreen({super.key});
@@ -58,515 +8,342 @@ class RoomMatrixScreen extends StatefulWidget {
   State<RoomMatrixScreen> createState() => _RoomMatrixScreenState();
 }
 
-class _RoomMatrixScreenState extends State<RoomMatrixScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  // Danh sách các tầng hiển thị trên TabBar
-  final List<int> _floors = [1, 2, 3, 4, 5];
-
-  // TODO [BACKEND]: Thay thế danh sách mock này bằng state biến `_roomsData`
-  // lấy từ API `GET /api/v1/staff/rooms/matrix` qua FutureBuilder hoặc State Management (Provider/Bloc)
-  final List<Map<String, dynamic>> _roomsData = [
-    // ------------------- TẦNG 1 (101 -> 110) -------------------
-    {
-      'number': '101',
-      'floor': 1,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '102',
-      'floor': 1,
-      'type': 'Đơn',
-      'status': 'OCCUPIED',
-      'guest': 'Nguyễn Văn An',
-      'phone': '0901234567',
-    },
-    {
-      'number': '103',
-      'floor': 1,
-      'type': 'Đôi',
-      'status': 'OCCUPIED',
-      'guest': 'Trần Thị Bình',
-      'phone': '0912345678',
-    },
-    {
-      'number': '104',
-      'floor': 1,
-      'type': 'Đôi',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '105',
-      'floor': 1,
-      'type': 'VIP',
-      'status': 'CLEANING',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '106',
-      'floor': 1,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '107',
-      'floor': 1,
-      'type': 'Đôi',
-      'status': 'OCCUPIED',
-      'guest': 'Lê Hoàng Cường',
-      'phone': '0923456789',
-    },
-    {
-      'number': '108',
-      'floor': 1,
-      'type': 'Đơn',
-      'status': 'MAINTENANCE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '109',
-      'floor': 1,
-      'type': 'VIP',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '110',
-      'floor': 1,
-      'type': 'Suite',
-      'status': 'OCCUPIED',
-      'guest': 'Pham Quốc Dung',
-      'phone': '0934567890',
-    },
-
-    // ------------------- TẦNG 2 (201 -> 210) -------------------
-    {
-      'number': '201',
-      'floor': 2,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '202',
-      'floor': 2,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '203',
-      'floor': 2,
-      'type': 'Đôi',
-      'status': 'OCCUPIED',
-      'guest': 'Hoàng Văn Em',
-      'phone': '0945678901',
-    },
-    {
-      'number': '204',
-      'floor': 2,
-      'type': 'Đôi',
-      'status': 'OCCUPIED',
-      'guest': 'Vũ Thị Giang',
-      'phone': '0956789012',
-    },
-    {
-      'number': '205',
-      'floor': 2,
-      'type': 'VIP',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '206',
-      'floor': 2,
-      'type': 'Đơn',
-      'status': 'CLEANING',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '207',
-      'floor': 2,
-      'type': 'Đôi',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '208',
-      'floor': 2,
-      'type': 'Đơn',
-      'status': 'OCCUPIED',
-      'guest': 'Đặng Minh Hải',
-      'phone': '0967890123',
-    },
-    {
-      'number': '209',
-      'floor': 2,
-      'type': 'VIP',
-      'status': 'OCCUPIED',
-      'guest': 'Bùi Thanh Hương',
-      'phone': '0978901234',
-    },
-    {
-      'number': '210',
-      'floor': 2,
-      'type': 'Suite',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-
-    // ------------------- TẦNG 3 (301 -> 310) -------------------
-    {
-      'number': '301',
-      'floor': 3,
-      'type': 'Đơn',
-      'status': 'OCCUPIED',
-      'guest': 'Ngô Văn Khoa',
-      'phone': '0989012345',
-    },
-    {
-      'number': '302',
-      'floor': 3,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '303',
-      'floor': 3,
-      'type': 'Đôi',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '304',
-      'floor': 3,
-      'type': 'Đôi',
-      'status': 'MAINTENANCE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '305',
-      'floor': 3,
-      'type': 'VIP',
-      'status': 'OCCUPIED',
-      'guest': 'Phan Thị Liên',
-      'phone': '0990123456',
-    },
-    {
-      'number': '306',
-      'floor': 3,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '307',
-      'floor': 3,
-      'type': 'Đôi',
-      'status': 'OCCUPIED',
-      'guest': 'Đỗ Đức Mạnh',
-      'phone': '0901112233',
-    },
-    {
-      'number': '308',
-      'floor': 3,
-      'type': 'Đơn',
-      'status': 'CLEANING',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '309',
-      'floor': 3,
-      'type': 'VIP',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '310',
-      'floor': 3,
-      'type': 'Suite',
-      'status': 'OCCUPIED',
-      'guest': 'Trịnh Hồng Ngát',
-      'phone': '0912223344',
-    },
-
-    // ------------------- TẦNG 4 (401 -> 410) -------------------
-    {
-      'number': '401',
-      'floor': 4,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '402',
-      'floor': 4,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '403',
-      'floor': 4,
-      'type': 'Đôi',
-      'status': 'OCCUPIED',
-      'guest': 'Hồ Văn Ôn',
-      'phone': '0923334455',
-    },
-    {
-      'number': '404',
-      'floor': 4,
-      'type': 'Đôi',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '405',
-      'floor': 4,
-      'type': 'VIP',
-      'status': 'OCCUPIED',
-      'guest': 'Lý Thị Phương',
-      'phone': '0934445566',
-    },
-    {
-      'number': '406',
-      'floor': 4,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '407',
-      'floor': 4,
-      'type': 'Đôi',
-      'status': 'CLEANING',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '408',
-      'floor': 4,
-      'type': 'Đơn',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '409',
-      'floor': 4,
-      'type': 'VIP',
-      'status': 'OCCUPIED',
-      'guest': 'Mai Văn Quân',
-      'phone': '0945556677',
-    },
-    {
-      'number': '410',
-      'floor': 4,
-      'type': 'Suite',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-
-    // ------------------- TẦNG 5 (501 -> 510) -------------------
-    {
-      'number': '501',
-      'floor': 5,
-      'type': 'VIP',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '502',
-      'floor': 5,
-      'type': 'VIP',
-      'status': 'OCCUPIED',
-      'guest': 'Dương Tấn Sang',
-      'phone': '0956667788',
-    },
-    {
-      'number': '503',
-      'floor': 5,
-      'type': 'VIP',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '504',
-      'floor': 5,
-      'type': 'Suite',
-      'status': 'OCCUPIED',
-      'guest': 'Cao Thị Tú',
-      'phone': '0967778899',
-    },
-    {
-      'number': '505',
-      'floor': 5,
-      'type': 'Suite',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '506',
-      'floor': 5,
-      'type': 'VIP',
-      'status': 'CLEANING',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '507',
-      'floor': 5,
-      'type': 'Suite',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '508',
-      'floor': 5,
-      'type': 'VIP',
-      'status': 'MAINTENANCE',
-      'guest': null,
-      'phone': null,
-    },
-    {
-      'number': '509',
-      'floor': 5,
-      'type': 'Suite',
-      'status': 'OCCUPIED',
-      'guest': 'Nguyễn Hoàng Uyên',
-      'phone': '0978889900',
-    },
-    {
-      'number': '510',
-      'floor': 5,
-      'type': 'President Suite',
-      'status': 'AVAILABLE',
-      'guest': null,
-      'phone': null,
-    },
-  ];
+class _RoomMatrixScreenState extends State<RoomMatrixScreen> {
+  List<Map<String, dynamic>> _rooms = [];
+  bool _isLoading = true;
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _floors.length, vsync: this);
+    _fetchRooms();
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+  void _fetchRooms() async {
+    setState(() => _isLoading = true);
+
+    final result = await StaffService.getRooms();
+
+    if (!mounted) return;
+
+    setState(() {
+      if (result['success'] == true && result['data'] is List) {
+        final List list = result['data'];
+        _rooms = list.map((raw) {
+          final item = Map<String, dynamic>.from(raw as Map);
+          final rt = item['roomTypeId'];
+          final activeB = item['activeBooking'];
+          final roomNumStr = (item['roomNumber'] ?? '').toString();
+
+          int floor = 1;
+          if (roomNumStr.isNotEmpty) {
+            floor = int.tryParse(roomNumStr[0]) ?? 1;
+          }
+
+          return {
+            "_id": item['_id']?.toString() ?? '',
+            "RoomID": item['_id']?.toString() ?? '',
+            "RoomNumber": roomNumStr,
+            "Floor": floor,
+            "Price": item['price'] ?? 0,
+            "RoomType": rt is Map ? (rt['typeName'] ?? 'Tiêu chuẩn') : 'Tiêu chuẩn',
+            "Status": (item['status'] ?? 'AVAILABLE').toString().toUpperCase(),
+            "Capacity": rt is Map ? rt['capacity'] ?? 2 : 2,
+            "Description": item['description'] ?? '',
+            "ActiveBooking": activeB is Map ? Map<String, dynamic>.from(activeB) : null,
+          };
+        }).toList();
+      } else {
+        _rooms = [];
+      }
+      _isLoading = false;
+    });
   }
 
-  /// Lọc phòng theo tầng hiện tại
-  List<Map<String, dynamic>> _getRoomsByFloor(int floor) {
-    return _roomsData.where((room) => room['floor'] == floor).toList();
+  String _selectedStatus = 'ALL';
+
+  // Lọc phòng theo tầng, tìm kiếm & trạng thái đã chọn
+  List<Map<String, dynamic>> _getRoomsByFloor(int? floor) {
+    return _rooms.where((room) {
+      // 1. Lọc theo tầng
+      if (floor != null && room['Floor'] != floor) {
+        return false;
+      }
+      // 2. Lọc theo trạng thái bấm trên Legend
+      if (_selectedStatus != 'ALL' && room['Status'] != _selectedStatus) {
+        return false;
+      }
+      // 3. Lọc theo từ khóa tìm kiếm
+      if (_searchQuery.trim().isNotEmpty) {
+        final query = _searchQuery.toLowerCase().trim();
+        final num = (room['RoomNumber'] ?? '').toString().toLowerCase();
+        final type = (room['RoomType'] ?? '').toString().toLowerCase();
+        final activeB = room['ActiveBooking'] as Map<String, dynamic>?;
+        final guest = (activeB?['customerName'] ?? '').toString().toLowerCase();
+        return num.contains(query) || type.contains(query) || guest.contains(query);
+      }
+      return true;
+    }).toList();
   }
 
-  /// Điều hướng sang màn hình Chi tiết phòng
-  void _navigateToRoomDetail(Map<String, dynamic> room) {
-    Navigator.pushNamed(context, '/staff/staff-room-detail', arguments: room);
+  void _navigateToRoomDetail(Map<String, dynamic> room) async {
+    final isUpdated = await Navigator.pushNamed(
+      context,
+      '/staff/staff-room-detail',
+      arguments: room,
+    );
+    if (isUpdated == true) {
+      _fetchRooms();
+    }
+  }
+
+  Widget _buildLegend() {
+    final availCount = _rooms.where((r) => r['Status'] == 'AVAILABLE').length;
+    final occCount = _rooms.where((r) => r['Status'] == 'OCCUPIED').length;
+    final cleanCount = _rooms.where((r) => r['Status'] == 'CLEANING').length;
+    final maintCount = _rooms.where((r) => r['Status'] == 'MAINTENANCE').length;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      color: Colors.grey.shade50,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _buildInteractiveLegendItem(
+              'Tất cả (${_rooms.length})',
+              'ALL',
+              Colors.blue.shade800,
+              null,
+            ),
+            const SizedBox(width: 8),
+            _buildInteractiveLegendItem(
+              'Trống ($availCount)',
+              'AVAILABLE',
+              Colors.green.shade700,
+              Colors.green.shade700,
+            ),
+            const SizedBox(width: 8),
+            _buildInteractiveLegendItem(
+              'Đã đặt ($occCount)',
+              'OCCUPIED',
+              Colors.red.shade700,
+              Colors.red.shade700,
+            ),
+            const SizedBox(width: 8),
+            _buildInteractiveLegendItem(
+              'Cần dọn ($cleanCount)',
+              'CLEANING',
+              Colors.orange.shade800,
+              Colors.orange.shade800,
+            ),
+            const SizedBox(width: 8),
+            _buildInteractiveLegendItem(
+              'Bảo trì ($maintCount)',
+              'MAINTENANCE',
+              Colors.grey.shade700,
+              Colors.grey.shade700,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInteractiveLegendItem(
+    String label,
+    String statusKey,
+    Color activeColor,
+    Color? dotColor,
+  ) {
+    final isSelected = _selectedStatus == statusKey;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () {
+        setState(() {
+          if (isSelected) {
+            _selectedStatus = 'ALL';
+          } else {
+            _selectedStatus = statusKey;
+          }
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected ? activeColor.withAlpha(30) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? activeColor : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: activeColor.withAlpha(40),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (dotColor != null) ...[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: isSelected ? activeColor : Colors.grey.shade800,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoomGrid(List<Map<String, dynamic>> rooms) {
+    if (rooms.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.meeting_room_outlined, size: 48, color: Colors.grey.shade400),
+            const SizedBox(height: 8),
+            Text(
+              _searchQuery.isNotEmpty
+                  ? 'Không tìm thấy phòng phù hợp'
+                  : 'Chưa có dữ liệu phòng cho tầng này.',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () async => _fetchRooms(),
+      child: GridView.builder(
+        padding: const EdgeInsets.all(10),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 1.5,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemCount: rooms.length,
+        itemBuilder: (context, index) {
+          final room = rooms[index];
+          return _RoomCardWidget(
+            room: room,
+            onTap: () => _navigateToRoomDetail(room),
+          );
+        },
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sơ Đồ Phòng Khách Sạn'),
-        backgroundColor: Colors.blue.shade800,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          indicatorColor: Colors.white,
-          indicatorWeight: 3,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          labelStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
+    return DefaultTabController(
+      length: 5,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Sơ Đồ 48 Phòng Khách Sạn'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Tải lại',
+              onPressed: _fetchRooms,
+            ),
+          ],
+          bottom: TabBar(
+            isScrollable: true,
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Colors.white,
+            indicatorWeight: 3,
+            tabs: [
+              Tab(text: 'Tất cả (${_rooms.length})'),
+              Tab(text: 'Tầng 1 (${_rooms.where((r) => r['Floor'] == 1).length})'),
+              Tab(text: 'Tầng 2 (${_rooms.where((r) => r['Floor'] == 2).length})'),
+              Tab(text: 'Tầng 3 (${_rooms.where((r) => r['Floor'] == 3).length})'),
+              Tab(text: 'Tầng 4 (${_rooms.where((r) => r['Floor'] == 4).length})'),
+            ],
           ),
-          tabs: _floors.map((floor) => Tab(text: 'TẦNG $floor')).toList(),
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: _floors.map((floor) {
-          final roomsInFloor = _getRoomsByFloor(floor);
-          return _buildFloorGridView(roomsInFloor);
-        }).toList(),
-      ),
-    );
-  }
+        body: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  // Thanh tìm kiếm
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                    child: TextField(
+                      decoration: InputDecoration(
+                        hintText: 'Tìm theo Số phòng (101, 201...) hoặc Tên khách...',
+                        hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
+                        prefixIcon: const Icon(Icons.search, size: 20, color: Colors.grey),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 18),
+                                onPressed: () => setState(() => _searchQuery = ''),
+                              )
+                            : null,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                        filled: true,
+                        fillColor: Colors.grey.shade100,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onChanged: (val) => setState(() => _searchQuery = val),
+                    ),
+                  ),
 
-  /// Render lưới phòng cho từng Tab Tầng
-  Widget _buildFloorGridView(List<Map<String, dynamic>> rooms) {
-    if (rooms.isEmpty) {
-      return const Center(child: Text('Chưa có dữ liệu phòng cho tầng này'));
-    }
+                  // Legend
+                  _buildLegend(),
 
-    return GridView.builder(
-      padding: const EdgeInsets.all(12),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 1.3,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
+                  const Divider(height: 1),
+
+                  // Tab Views
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _buildRoomGrid(_getRoomsByFloor(null)),
+                        _buildRoomGrid(_getRoomsByFloor(1)),
+                        _buildRoomGrid(_getRoomsByFloor(2)),
+                        _buildRoomGrid(_getRoomsByFloor(3)),
+                        _buildRoomGrid(_getRoomsByFloor(4)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
       ),
-      itemCount: rooms.length,
-      itemBuilder: (context, index) {
-        final room = rooms[index];
-        return _RoomCardWidget(
-          room: room,
-          onTap: () => _navigateToRoomDetail(room),
-        );
-      },
     );
   }
 }
 
-// Widget thẻ hiển thị thông tin nhanh từng phòng
 class _RoomCardWidget extends StatelessWidget {
   final Map<String, dynamic> room;
   final VoidCallback onTap;
 
   const _RoomCardWidget({required this.room, required this.onTap});
 
-  // Mapped màu sắc theo Enum trạng thái trả về từ DB
   Color _getCardColor(String status) {
     switch (status) {
       case 'OCCUPIED':
@@ -586,7 +363,7 @@ class _RoomCardWidget extends StatelessWidget {
       case 'OCCUPIED':
         return 'Đang có khách';
       case 'CLEANING':
-        return 'Đang dọn phòng';
+        return 'Đang dọn dẹp';
       case 'MAINTENANCE':
         return 'Đang bảo trì';
       case 'AVAILABLE':
@@ -611,62 +388,82 @@ class _RoomCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String status = room['status'] ?? 'AVAILABLE';
+    final String status = room['Status'] ?? 'AVAILABLE';
+    final activeB = room['ActiveBooking'] as Map<String, dynamic>?;
+    final guestName = activeB?['customerName']?.toString();
+    final isVip = (room['RoomType'] ?? '').toString().contains('VIP');
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
           color: _getCardColor(status),
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'P.${room['number']}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'P.${room['RoomNumber']}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (isVip) ...[
+                        const SizedBox(width: 4),
+                        const Icon(Icons.star, color: Colors.amber, size: 14),
+                      ],
+                    ],
                   ),
-                ),
-                Icon(_getStatusIcon(status), color: Colors.white, size: 22),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Loại: ${room['type']}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _getStatusText(status),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                  Icon(_getStatusIcon(status), color: Colors.white, size: 18),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    room['RoomType'] ?? 'Tiêu chuẩn',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(height: 2),
+                  if (guestName != null && guestName.isNotEmpty)
+                    Text(
+                      'Khách: $guestName',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10.5,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    )
+                  else
+                    Text(
+                      _getStatusText(status),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
