@@ -94,14 +94,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                   const SizedBox(height: 12),
                   ListTile(
-                    leading: const Icon(Icons.king_bed),
-                    title: const Text('Quản lý Phòng & Loại phòng'),
+                    leading: const Icon(Icons.category_outlined, color: Colors.blue),
+                    title: const Text('Quản lý Hạng phòng (Room Types)'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(context, '/admin/room-types'),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.meeting_room_outlined, color: Colors.green),
+                    title: const Text('Quản lý Danh sách Phòng'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () => Navigator.pushNamed(context, '/admin/rooms'),
                   ),
                   const Divider(),
                   ListTile(
-                    leading: const Icon(Icons.receipt_long),
+                    leading: const Icon(Icons.receipt_long, color: Colors.orange),
                     title: const Text('Quản lý Đặt phòng & Thanh toán'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () =>
@@ -109,7 +116,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                   const Divider(),
                   ListTile(
-                    leading: const Icon(Icons.manage_accounts),
+                    leading: const Icon(Icons.manage_accounts, color: Colors.purple),
                     title: const Text('Quản lý Tài khoản & Phân quyền'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () => Navigator.pushNamed(context, '/admin/users'),

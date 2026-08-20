@@ -56,6 +56,87 @@ class AdminService {
     }
   }
 
+  static Future<Map<String, dynamic>> createRoomType({
+    required String typeName,
+    required num basePrice,
+    int? capacity,
+    String? description,
+    String? imageUrl,
+  }) async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http.post(
+        Uri.parse('${ApiConstants.baseUrl}/admin/room-types'),
+        headers: headers,
+        body: jsonEncode({
+          'typeName': typeName,
+          'basePrice': basePrice,
+          'capacity': capacity ?? 2,
+          'description': description ?? '',
+          'imageUrl': imageUrl ?? '',
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 201 && data['success'] == true) {
+        return {'success': true, 'data': data['data'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Lỗi thêm loại phòng'};
+    } catch (e) {
+      return {'success': false, 'message': 'Không thể kết nối máy chủ: $e'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> updateRoomType({
+    required String id,
+    String? typeName,
+    num? basePrice,
+    int? capacity,
+    String? description,
+    String? imageUrl,
+  }) async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http.put(
+        Uri.parse('${ApiConstants.baseUrl}/admin/room-types/$id'),
+        headers: headers,
+        body: jsonEncode({
+          if (typeName != null) 'typeName': typeName,
+          if (basePrice != null) 'basePrice': basePrice,
+          if (capacity != null) 'capacity': capacity,
+          if (description != null) 'description': description,
+          if (imageUrl != null) 'imageUrl': imageUrl,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {'success': true, 'data': data['data'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Lỗi cập nhật loại phòng'};
+    } catch (e) {
+      return {'success': false, 'message': 'Không thể kết nối máy chủ: $e'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> deleteRoomType(String id) async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http.delete(
+        Uri.parse('${ApiConstants.baseUrl}/admin/room-types/$id'),
+        headers: headers,
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {'success': true, 'message': data['message']};
+      }
+      return {'success': false, 'message': data['message'] ?? 'Lỗi xóa loại phòng'};
+    } catch (e) {
+      return {'success': false, 'message': 'Không thể kết nối máy chủ: $e'};
+    }
+  }
+
   static Future<Map<String, dynamic>> getRooms({String? status, String? roomTypeId}) async {
     try {
       final headers = await _getHeaders();

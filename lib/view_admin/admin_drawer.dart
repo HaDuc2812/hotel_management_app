@@ -39,8 +39,16 @@ class AdminDrawer extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.king_bed),
-            title: const Text('Quản lý Phòng & Loại phòng'),
+            leading: const Icon(Icons.category_outlined),
+            title: const Text('Quản lý Hạng phòng'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/admin/room-types');
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.meeting_room_outlined),
+            title: const Text('Quản lý Danh sách Phòng'),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushNamed(context, '/admin/rooms');

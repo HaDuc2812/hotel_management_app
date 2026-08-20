@@ -15,6 +15,7 @@ import 'package:hotel_manager/view_admin/admin_booking_screen.dart';
 import 'package:hotel_manager/view_admin/admin_dashboard_screen.dart';
 import 'package:hotel_manager/view_admin/admin_edit_rooms.dart';
 import 'package:hotel_manager/view_admin/admin_room_detail_screen.dart';
+import 'package:hotel_manager/view_admin/admin_room_types_screen.dart';
 import 'package:hotel_manager/view_admin/admin_rooms_screen.dart';
 import 'package:hotel_manager/view_admin/admin_update_account.dart';
 import 'package:hotel_manager/view_admin/admin_users_screen.dart';
@@ -71,6 +72,7 @@ class MyApp extends StatelessWidget {
 
         // 4. ADMIN FLOW (Quản trị viên)
         '/admin/dashboard': (context) => const AdminDashboardScreen(),
+        '/admin/room-types': (context) => const AdminRoomTypesScreen(),
         '/admin/rooms': (context) => const AdminRoomsScreen(),
         '/admin/bookings': (context) => const AdminBookingsScreen(),
         '/admin/users': (context) => const AdminUsersScreen(),

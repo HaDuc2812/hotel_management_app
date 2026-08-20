@@ -261,7 +261,7 @@ class _RoomMatrixScreenState extends State<RoomMatrixScreen> {
       length: 5,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Sơ Đồ 48 Phòng Khách Sạn'),
+          title: const Text('Sơ Đồ Phòng Khách Sạn'),
           actions: [
             IconButton(
               icon: const Icon(Icons.refresh),

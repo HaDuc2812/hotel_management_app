@@ -109,51 +109,132 @@ class _AdminRoomsScreenState extends State<AdminRoomsScreen> {
     }
   }
 
-  // Lọc danh sách phòng theo tầng
+  String _selectedStatus = 'ALL';
+
+  // Lọc danh sách phòng theo tầng & trạng thái
   List<Map<String, dynamic>> _getRoomsByFloor(int? floor) {
-    if (floor == null) return _rooms;
-    return _rooms.where((r) => r['Floor'] == floor).toList();
+    return _rooms.where((r) {
+      if (floor != null && r['Floor'] != floor) return false;
+      if (_selectedStatus != 'ALL' && r['Status'] != _selectedStatus) return false;
+      return true;
+    }).toList();
   }
 
-  // Thanh chú thích trạng thái phòng (Legend)
+  // Thanh chú thích trạng thái phòng có thể bấm lọc (Interactive Legend)
   Widget _buildStatusLegend() {
+    final availCount = _rooms.where((r) => r['Status'] == 'AVAILABLE').length;
+    final occCount = _rooms.where((r) => r['Status'] == 'OCCUPIED').length;
+    final cleanCount = _rooms.where((r) => r['Status'] == 'CLEANING').length;
+    final maintCount = _rooms.where((r) => r['Status'] == 'MAINTENANCE').length;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: Colors.grey.shade100,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildLegendItem('Trống', Colors.green),
-          _buildLegendItem('Có khách', Colors.red),
-          _buildLegendItem('Đang dọn', Colors.orange),
-          _buildLegendItem('Bảo trì', Colors.purple),
-        ],
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      color: Colors.grey.shade50,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _buildInteractiveLegendItem(
+              'Tất cả (${_rooms.length})',
+              'ALL',
+              Colors.blue.shade800,
+              null,
+            ),
+            const SizedBox(width: 8),
+            _buildInteractiveLegendItem(
+              'Trống ($availCount)',
+              'AVAILABLE',
+              Colors.green.shade700,
+              Colors.green.shade700,
+            ),
+            const SizedBox(width: 8),
+            _buildInteractiveLegendItem(
+              'Có khách ($occCount)',
+              'OCCUPIED',
+              Colors.red.shade700,
+              Colors.red.shade700,
+            ),
+            const SizedBox(width: 8),
+            _buildInteractiveLegendItem(
+              'Đang dọn ($cleanCount)',
+              'CLEANING',
+              Colors.orange.shade800,
+              Colors.orange.shade800,
+            ),
+            const SizedBox(width: 8),
+            _buildInteractiveLegendItem(
+              'Bảo trì ($maintCount)',
+              'MAINTENANCE',
+              Colors.purple.shade700,
+              Colors.purple.shade700,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildLegendItem(String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
+  Widget _buildInteractiveLegendItem(
+    String label,
+    String statusKey,
+    Color activeColor,
+    Color? dotColor,
+  ) {
+    final isSelected = _selectedStatus == statusKey;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () {
+        setState(() {
+          if (isSelected) {
+            _selectedStatus = 'ALL';
+          } else {
+            _selectedStatus = statusKey;
+          }
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected ? activeColor.withAlpha(30) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? activeColor : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: activeColor.withAlpha(40),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: Colors.grey.shade800,
-            fontWeight: FontWeight.w500,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (dotColor != null) ...[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: isSelected ? activeColor : Colors.grey.shade800,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -304,18 +385,18 @@ class _AdminRoomsScreenState extends State<AdminRoomsScreen> {
               onPressed: _navigateToAddRoom,
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             isScrollable: true,
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.white,
             indicatorWeight: 3,
             tabs: [
-              Tab(text: 'Tất cả (48)'),
-              Tab(text: 'Tầng 1'),
-              Tab(text: 'Tầng 2'),
-              Tab(text: 'Tầng 3'),
-              Tab(text: 'Tầng 4'),
+              Tab(text: 'Tất cả (${_rooms.length})'),
+              Tab(text: 'Tầng 1 (${_rooms.where((r) => r['Floor'] == 1).length})'),
+              Tab(text: 'Tầng 2 (${_rooms.where((r) => r['Floor'] == 2).length})'),
+              Tab(text: 'Tầng 3 (${_rooms.where((r) => r['Floor'] == 3).length})'),
+              Tab(text: 'Tầng 4 (${_rooms.where((r) => r['Floor'] == 4).length})'),
             ],
           ),
         ),
