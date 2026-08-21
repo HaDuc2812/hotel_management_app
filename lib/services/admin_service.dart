@@ -183,6 +183,7 @@ class AdminService {
     required double price,
     required String status,
     String? description,
+    String? imageUrl,
   }) async {
     try {
       final headers = await _getHeaders();
@@ -195,6 +196,7 @@ class AdminService {
           'price': price,
           'status': status,
           'description': description ?? '',
+          'imageUrl': imageUrl ?? '',
         }),
       );
 
