@@ -87,19 +87,96 @@ class _AdminRoomTypesScreenState extends State<AdminRoomTypesScreen> {
               ],
             ),
             content: SizedBox(
-              width: 450,
+              width: 480,
               child: SingleChildScrollView(
                 child: Form(
                   key: formKey,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Mẫu gợi ý nhanh nếu tạo mới
+                      if (!isEdit) ...[
+                        const Text(
+                          'Mẫu hạng phòng chuẩn gợi ý:',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blueGrey),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            ActionChip(
+                              label: const Text('Standard Đơn (2 người)', style: TextStyle(fontSize: 11)),
+                              backgroundColor: Colors.blue.shade50,
+                              onPressed: () {
+                                setDialogState(() {
+                                  nameCtrl.text = 'Phòng Standard Giường Đơn';
+                                  priceCtrl.text = '450000';
+                                  capCtrl.text = '2';
+                                  descCtrl.text = 'Phòng tiêu chuẩn 1 giường đơn, tiện nghi cơ bản đầy đủ';
+                                });
+                              },
+                            ),
+                            ActionChip(
+                              label: const Text('Standard Đôi (4 người)', style: TextStyle(fontSize: 11)),
+                              backgroundColor: Colors.blue.shade50,
+                              onPressed: () {
+                                setDialogState(() {
+                                  nameCtrl.text = 'Phòng Standard Giường Đôi';
+                                  priceCtrl.text = '650000';
+                                  capCtrl.text = '4';
+                                  descCtrl.text = 'Phòng tiêu chuẩn 1 giường đôi lớn, ban công thoáng mát';
+                                });
+                              },
+                            ),
+                            ActionChip(
+                              label: const Text('Deluxe (6 người)', style: TextStyle(fontSize: 11)),
+                              backgroundColor: Colors.purple.shade50,
+                              onPressed: () {
+                                setDialogState(() {
+                                  nameCtrl.text = 'Phòng Deluxe Gia Đình';
+                                  priceCtrl.text = '1200000';
+                                  capCtrl.text = '6';
+                                  descCtrl.text = 'Phòng Deluxe sang trọng, minibar, ban công view đẹp';
+                                });
+                              },
+                            ),
+                            ActionChip(
+                              label: const Text('Suite VIP (8 người)', style: TextStyle(fontSize: 11)),
+                              backgroundColor: Colors.amber.shade50,
+                              onPressed: () {
+                                setDialogState(() {
+                                  nameCtrl.text = 'Phòng Suite VIP Hoàng Gia';
+                                  priceCtrl.text = '2800000';
+                                  capCtrl.text = '8';
+                                  descCtrl.text = 'Phòng Suite cao cấp, bồn tắm massage, TV 75 inch, minibar';
+                                });
+                              },
+                            ),
+                            ActionChip(
+                              label: const Text('Duplex / Tổng Thống (10 người)', style: TextStyle(fontSize: 11)),
+                              backgroundColor: Colors.amber.shade100,
+                              onPressed: () {
+                                setDialogState(() {
+                                  nameCtrl.text = 'Căn hộ Duplex Tổng Thống';
+                                  priceCtrl.text = '7000000';
+                                  capCtrl.text = '10';
+                                  descCtrl.text = 'Căn hộ thông tầng siêu VIP, rạp phim TV 85 inch, bồn sục massage, view toàn cảnh';
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 20),
+                      ],
+
                       // Tên hạng phòng
                       TextFormField(
                         controller: nameCtrl,
                         decoration: InputDecoration(
                           labelText: 'Tên Hạng Phòng *',
-                          hintText: 'VD: Suite Tổng Thống, Deluxe Balcony...',
+                          hintText: 'VD: Standard Đơn, Standard Đôi, Deluxe, Suite VIP...',
                           prefixIcon: const Icon(Icons.meeting_room_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                         ),
@@ -112,7 +189,7 @@ class _AdminRoomTypesScreenState extends State<AdminRoomTypesScreen> {
                       Row(
                         children: [
                           Expanded(
-                            flex: 2,
+                            flex: 3,
                             child: TextFormField(
                               controller: priceCtrl,
                               keyboardType: TextInputType.number,
@@ -131,24 +208,35 @@ class _AdminRoomTypesScreenState extends State<AdminRoomTypesScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            flex: 1,
-                            child: TextFormField(
-                              controller: capCtrl,
-                              keyboardType: TextInputType.number,
+                            flex: 2,
+                            child: DropdownButtonFormField<int>(
+                              value: int.tryParse(capCtrl.text) != null && int.parse(capCtrl.text) >= 1 && int.parse(capCtrl.text) <= 10
+                                  ? int.parse(capCtrl.text)
+                                  : 2,
                               decoration: InputDecoration(
-                                labelText: 'Sức chứa *',
-                                hintText: '2',
+                                labelText: 'Sức chứa tối đa *',
                                 prefixIcon: const Icon(Icons.people_outline),
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                               ),
-                              validator: (v) {
-                                if (v == null || v.trim().isEmpty) return 'Nhập số';
-                                if (int.tryParse(v.trim()) == null) return 'Số người';
-                                return null;
+                              items: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                                  .map((e) => DropdownMenuItem(
+                                        value: e,
+                                        child: Text('$e khách'),
+                                      ))
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  capCtrl.text = val.toString();
+                                }
                               },
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        '💡 Gợi ý: Standard Đơn (max 2), Standard Đôi (max 4), Deluxe (max 6), VIP/Duplex (max 7-10)',
+                        style: TextStyle(fontSize: 11, color: Colors.blueGrey, fontStyle: FontStyle.italic),
                       ),
                       const SizedBox(height: 12),
 

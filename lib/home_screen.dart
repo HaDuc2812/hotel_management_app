@@ -189,27 +189,31 @@ class _HomepageScreenState extends State<HomepageScreen> {
                             ),
                           ),
                           child: Container(
-                            color: Colors.black.withAlpha(110),
-                            padding: const EdgeInsets.all(20),
-                            alignment: Alignment.centerLeft,
+                            color: Colors.black.withAlpha(115),
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                            alignment: Alignment.center,
                             child: const Column(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Text(
                                   'Tìm không gian nghỉ dưỡng lý tưởng',
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 22,
                                     fontWeight: FontWeight.bold,
+                                    height: 1.3,
                                   ),
                                 ),
-                                SizedBox(height: 6),
+                                SizedBox(height: 8),
                                 Text(
-                                  'Trải nghiệm dịch vụ đẳng cấp với 48 phòng sang trọng',
+                                  'Trải nghiệm dịch vụ đẳng cấp với hệ thống phòng sang trọng',
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.white70,
                                     fontSize: 14,
+                                    height: 1.4,
                                   ),
                                 ),
                               ],
@@ -243,7 +247,7 @@ class _HomepageScreenState extends State<HomepageScreen> {
                             ),
                           ),
                           title: const Text(
-                            'Khám phá toàn bộ 48 phòng',
+                            'Khám phá toàn bộ phòng khách sạn',
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: const Text(
@@ -418,16 +422,39 @@ class _HomepageScreenState extends State<HomepageScreen> {
                                     // Ảnh phòng thật từ Database
                                     Stack(
                                       children: [
-                                        Image.network(
-                                          room['ImageUrl'],
+                                        Container(
                                           height: 120,
                                           width: double.infinity,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              Container(
+                                          color: Colors.grey.shade200,
+                                          child: Image.network(
+                                            room['ImageUrl'],
                                             height: 120,
-                                            color: Colors.grey.shade300,
-                                            child: const Icon(Icons.hotel),
+                                            width: double.infinity,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (context, error, stackTrace) =>
+                                                Container(
+                                              height: 120,
+                                              width: double.infinity,
+                                              color: Colors.blueGrey.shade100,
+                                              alignment: Alignment.center,
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  Icon(Icons.hotel, size: 36, color: Colors.blueGrey.shade400),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    room['TypeName'] ?? 'Phòng nghỉ',
+                                                    style: TextStyle(
+                                                      color: Colors.blueGrey.shade700,
+                                                      fontWeight: FontWeight.bold,
+                                                      fontSize: 10.5,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
                                         ),
                                         Positioned(

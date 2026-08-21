@@ -1,44 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:hotel_manager/view/guest/my_booking_screen.dart';
-
-
-/*
-================================================================================
-TODO: BACKEND INTEGRATION - CUSTOMER HOME PAGE API
-================================================================================
-1. API GET THÔNG TIN DASHBOARD KHÁCH HÀNG:
-   GET /api/v1/customer/home-dashboard
-   Headers: { "Authorization": "Bearer <CUSTOMER_JWT_TOKEN>" }
-
-2. Response JSON Payload mong đợi (HTTP 200 OK):
-   {
-     "statusCode": 200,
-     "data": {
-       "user": {
-         "name": "Nguyễn Văn An",
-         "avatarUrl": null
-       },
-       "activeBooking": {              // null nếu khách hiện không ở phòng nào
-         "bookingId": 101,
-         "roomNumber": "101",
-         "roomType": "Phòng Đôi VIP",
-         "checkIn": "2026-08-18",
-         "checkOut": "2026-08-20",
-         "status": "IN_HOUSE"          // Enum: IN_HOUSE | CHECKOUT_REQ
-       },
-       "featuredRooms": [              // Danh sách phòng gợi ý đặt thêm
-         {
-           "roomId": 201,
-           "roomNumber": "201",
-           "type": "Suite VIP",
-           "pricePerNight": 1200000,
-           "imageUrl": "https://via.placeholder.com/150"
-         }
-       ]
-     }
-   }
-================================================================================
-*/
+import '../../services/auth_service.dart';
+import '../../services/customer_service.dart';
+import 'customer_drawer.dart';
 
 class CustomerHomeScreen extends StatefulWidget {
   const CustomerHomeScreen({super.key});
@@ -49,174 +12,268 @@ class CustomerHomeScreen extends StatefulWidget {
 
 class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _isLoading = true;
-
-  // Mock data thông tin người dùng & đơn đặt phòng đang hoạt động từ DB
-  Map<String, dynamic>? _activeBooking = {
-    "BookingID": 101,
-    "RoomNumber": "101",
-    "RoomType": "Phòng Đôi VIP",
-    "CheckIn": "2026-08-18",
-    "CheckOut": "2026-08-20",
-    "TotalPrice": 1000000,
-    "Status": "IN_HOUSE", // 'IN_HOUSE' hoặc 'CHECKOUT_REQ'
-  };
-
-  final List<Map<String, dynamic>> _featuredRooms = [
-    {
-      "RoomNumber": "201",
-      "Type": "Suite Tổng Thống",
-      "Price": 2500000,
-      "Rating": 4.9,
-    },
-    {
-      "RoomNumber": "305",
-      "Type": "Phòng VIP Hướng Biển",
-      "Price": 1500000,
-      "Rating": 4.8,
-    },
-  ];
+  bool _isLoggedIn = false;
+  Map<String, dynamic>? _currentUser;
+  Map<String, dynamic>? _activeBooking;
+  List<Map<String, dynamic>> _featuredRooms = [];
 
   @override
   void initState() {
     super.initState();
-    _fetchDashboardData();
+    _loadDashboardData();
   }
 
-  void _fetchDashboardData() async {
-    // TODO [BACKEND]: Gọi API GET /api/v1/customer/home-dashboard
-    await Future.delayed(const Duration(milliseconds: 300));
+  Future<void> _loadDashboardData() async {
+    setState(() => _isLoading = true);
+
+    final loggedIn = await AuthService.isLoggedIn();
+    Map<String, dynamic>? user;
+    Map<String, dynamic>? active;
+
+    if (loggedIn) {
+      user = await AuthService.getCurrentUser();
+      final bookingsRes = await CustomerService.getMyBookings();
+      if (bookingsRes['success'] == true) {
+        final List list = bookingsRes['data'] ?? [];
+        final foundActive = list.firstWhere(
+          (b) => b['status'] == 'CHECKED_IN' || b['status'] == 'CONFIRMED',
+          orElse: () => null,
+        );
+        if (foundActive != null) {
+          active = Map<String, dynamic>.from(foundActive as Map);
+        }
+      }
+    }
+
+    final featuredRes = await CustomerService.getFeaturedRooms();
+    List<Map<String, dynamic>> featured = [];
+    if (featuredRes['success'] == true) {
+      final List list = featuredRes['data'] ?? [];
+      featured = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    }
+
+    if (!mounted) return;
     setState(() {
+      _isLoggedIn = loggedIn;
+      _currentUser = user;
+      _activeBooking = active;
+      _featuredRooms = featured;
       _isLoading = false;
     });
   }
 
+  String _formatCurrency(dynamic amount) {
+    if (amount == null) return '0 ₫';
+    final n = num.tryParse(amount.toString()) ?? 0;
+    return '${n.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.')} ₫';
+  }
+
+  String _formatDate(dynamic dateStr) {
+    if (dateStr == null) return '';
+    try {
+      final date = DateTime.parse(dateStr.toString()).toLocal();
+      return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    } catch (_) {
+      return dateStr.toString();
+    }
+  }
+
+  void _showLoginRequiredDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: const [
+            Icon(Icons.lock_outline, color: Colors.blue),
+            SizedBox(width: 8),
+            Text('Yêu cầu đăng nhập', style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: const Text(
+          'Vui lòng đăng nhập để xem tình trạng phòng trống thực tế và tiến hành đặt phòng.',
+          style: TextStyle(height: 1.4),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Để sau', style: TextStyle(color: Colors.grey))),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).primaryColor,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pushNamed(context, '/login');
+            },
+            child: const Text('Đăng nhập ngay', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final userName = _currentUser?['fullName'] ?? 'Quý Khách';
+
     return Scaffold(
+      drawer: const CustomerDrawer(),
       appBar: AppBar(
         backgroundColor: Colors.blue.shade900,
         foregroundColor: Colors.white,
         elevation: 0,
         title: Row(
-          children: const [
+          children: [
             CircleAvatar(
               backgroundColor: Colors.white24,
-              child: Icon(Icons.person, color: Colors.white),
+              child: Icon(_isLoggedIn ? Icons.person : Icons.person_outline, color: Colors.white),
             ),
-            SizedBox(width: 12),
+            const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Xin chào,',
-                  style: TextStyle(fontSize: 12, color: Colors.white70),
+                  _isLoggedIn ? 'Xin chào,' : 'Chào mừng đến khách sạn',
+                  style: const TextStyle(fontSize: 11, color: Colors.white70),
                 ),
                 Text(
-                  'Nguyễn Văn An',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  _isLoggedIn ? userName : 'Khách vãng lai',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {},
-          ),
+          if (!_isLoggedIn)
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              icon: const Icon(Icons.login, size: 18),
+              label: const Text('Đăng nhập', style: TextStyle(fontWeight: FontWeight.bold)),
+              onPressed: () => Navigator.pushNamed(context, '/login'),
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.notifications_none),
+              onPressed: () {},
+            ),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: () async => _fetchDashboardData(),
+              onRefresh: _loadDashboardData,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // BANNER PHÒNG ĐANG Ở (NẾU CÓ ACTIVE BOOKING)
+                    // Banner quảng cáo & tìm phòng nhanh
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Colors.blue.shade900, Colors.indigo.shade600],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.blue.shade900.withAlpha(50),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Kỳ nghỉ đẳng cấp 5 sao ✨',
+                            style: TextStyle(color: Colors.amber, fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Trải nghiệm không gian nghỉ dưỡng sang trọng & tiện nghi',
+                            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, height: 1.3),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.blue.shade900,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            icon: const Icon(Icons.search),
+                            label: const Text('Xem danh sách phòng', style: TextStyle(fontWeight: FontWeight.bold)),
+                            onPressed: () => Navigator.pushNamed(context, '/customer/rooms'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // BANNER PHÒNG ĐANG Ở HOẶC ĐÃ ĐẶT (NẾU CÓ)
                     if (_activeBooking != null) ...[
                       const Text(
-                        'Phòng bạn đang lưu trú',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        'Đơn đặt phòng của bạn',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 10),
                       _buildActiveBookingCard(_activeBooking!),
                       const SizedBox(height: 24),
                     ],
 
-                    // THANH LỐI TẮC DỊCH VỤ KHÁCH SẠN
+                    // TIỆN ÍCH KHÁCH SẠN
                     const Text(
                       'Dịch vụ tiện ích',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 12),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildServiceItem(
-                          Icons.restaurant,
-                          'Gọi món',
-                          Colors.orange,
-                        ),
-                        _buildServiceItem(
-                          Icons.cleaning_services,
-                          'Dọn phòng',
-                          Colors.blue,
-                        ),
-                        _buildServiceItem(
-                          Icons.local_laundry_service,
-                          'Giặt ủi',
-                          Colors.purple,
-                        ),
+                        _buildServiceItem(Icons.hotel, 'Phòng nghỉ', Colors.blue, onTap: () => Navigator.pushNamed(context, '/customer/rooms')),
+                        _buildServiceItem(Icons.restaurant, 'Ẩm thực', Colors.orange),
+                        _buildServiceItem(Icons.pool, 'Hồ bơi', Colors.teal),
                         _buildServiceItem(
                           Icons.receipt_long,
-                          'Lịch sử',
-                          Colors.green,
+                          'Lịch sử đơn',
+                          Colors.purple,
                           onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const MyBookingsScreen(),
-                              ),
-                            );
+                            if (!_isLoggedIn) {
+                              _showLoginRequiredDialog();
+                            } else {
+                              Navigator.pushNamed(context, '/customer/my-bookings');
+                            }
                           },
                         ),
                       ],
                     ),
                     const SizedBox(height: 28),
 
-                    // DANH SÁCH PHÒNG GỢI Ý ĐẶT THÊM
+                    // PHÒNG NỔI BẬT GỢI Ý
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
                           'Khám phá phòng nổi bật',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         TextButton(
-                          onPressed: () {
-                            Navigator.pushNamed(context, '/customer/rooms');
-                          },
+                          onPressed: () => Navigator.pushNamed(context, '/customer/rooms'),
                           child: const Text('Xem tất cả'),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    ..._featuredRooms.map(
-                      (room) => _buildFeaturedRoomCard(room),
-                    ),
+                    if (_featuredRooms.isEmpty)
+                      const Center(child: Text('Đang cập nhật danh sách phòng...'))
+                    else
+                      ..._featuredRooms.map((room) => _buildFeaturedRoomCard(room)),
                   ],
                 ),
               ),
@@ -224,13 +281,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  /// Card hiển thị thông tin phòng đang lưu trú kèm nút Checkout nhanh
   Widget _buildActiveBookingCard(Map<String, dynamic> booking) {
-    final bool isCheckoutRequested = booking['Status'] == 'CHECKOUT_REQ';
+    final room = booking['roomId'];
+    final roomNumber = room is Map ? room['roomNumber'] : '---';
+    final roomType = room is Map && room['roomTypeId'] is Map ? room['roomTypeId']['typeName'] : 'Tiêu chuẩn';
+    final status = (booking['status'] ?? 'CONFIRMED').toString();
+    final isInHouse = status == 'CHECKED_IN';
 
     return Card(
       elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       color: Colors.blue.shade900,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -241,103 +301,44 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isCheckoutRequested ? Colors.orange : Colors.green,
+                    color: isInHouse ? Colors.green : Colors.amber.shade800,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    isCheckoutRequested ? 'Chờ Lễ tân Checkout' : 'Đang ở',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    isInHouse ? '🟢 Đang lưu trú' : '📅 Đã xác nhận (Sắp tới)',
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
-                  'Mã: #${booking['BookingID']}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  _formatCurrency(booking['totalAmount'] ?? booking['totalPrice']),
+                  style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 15),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                const Icon(Icons.meeting_room, color: Colors.white, size: 36),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Phòng ${booking['RoomNumber']}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      booking['RoomType'],
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+            Text(
+              'Phòng $roomNumber - $roomType',
+              style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 16),
-            const Divider(color: Colors.white24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Hạn trả phòng:',
-                      style: TextStyle(color: Colors.white60, fontSize: 12),
-                    ),
-                    Text(
-                      booking['CheckOut'],
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+            const SizedBox(height: 4),
+            Text(
+              'Lưu trú: ${_formatDate(booking['checkInDate'])} ➔ ${_formatDate(booking['checkOutDate'])}',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white70),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-
-                // NÚT TRẢ PHÒNG NHANH TẠI HOMEPAGE
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isCheckoutRequested
-                        ? Colors.grey.shade700
-                        : Colors.orange.shade800,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const MyBookingsScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.exit_to_app, size: 18),
-                  label: Text(
-                    isCheckoutRequested ? 'Xem trạng thái' : 'Yêu cầu Checkout',
-                  ),
-                ),
-              ],
+                onPressed: () => Navigator.pushNamed(context, '/customer/my-bookings'),
+                child: const Text('Xem chi tiết đơn'),
+              ),
             ),
           ],
         ),
@@ -345,61 +346,144 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  /// Item dịch vụ icon dạng tròn
-  Widget _buildServiceItem(
-    IconData icon,
-    String label,
-    Color color, {
-    VoidCallback? onTap,
-  }) {
+  Widget _buildServiceItem(IconData icon, String label, Color color, {VoidCallback? onTap}) {
     return InkWell(
       onTap: onTap ?? () {},
       borderRadius: BorderRadius.circular(12),
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: color.withOpacity(0.12),
-            child: Icon(icon, color: color, size: 26),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: color.withAlpha(25),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 24),
           ),
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
           ),
         ],
       ),
     );
   }
 
-  /// Card danh sách phòng gợi ý
-  Widget _buildFeaturedRoomCard(Map<String, dynamic> room) {
+  Widget _buildFeaturedRoomCard(Map<String, dynamic> raw) {
+    final rt = raw['roomTypeId'];
+    final roomTypeName = rt is Map ? (rt['typeName'] ?? 'Tiêu chuẩn') : 'Tiêu chuẩn';
+    final price = raw['price'] ?? (rt is Map ? rt['basePrice'] ?? 500000 : 500000);
+    final roomNumber = raw['roomNumber'] ?? '---';
+    final images = raw['images'] as List?;
+    String? cover;
+    if (images != null && images.isNotEmpty) {
+      cover = images[0]?.toString();
+    } else if (rt is Map && rt['imageUrl'] != null) {
+      cover = rt['imageUrl']?.toString();
+    }
+
+    final imageUrl = cover ??
+        'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=400&q=80';
+
+    final mappedRoom = {
+      "_id": raw['_id']?.toString() ?? '',
+      "RoomID": raw['_id']?.toString() ?? '',
+      "RoomNumber": roomNumber,
+      "RoomType": roomTypeName,
+      "Price": price,
+      "Status": (raw['status'] ?? 'AVAILABLE').toString().toUpperCase(),
+      "Floor": raw['floor'] ?? 1,
+      "Description": raw['description'] ?? '',
+      "ImageUrl": imageUrl,
+    };
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      margin: const EdgeInsets.only(bottom: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(10),
-        leading: Container(
-          width: 60,
-          height: 60,
-          decoration: BoxDecoration(
-            color: Colors.blue.shade100,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(Icons.king_bed, color: Colors.blue.shade900, size: 30),
-        ),
-        title: Text(
-          'Phòng ${room['RoomNumber']} - ${room['Type']}',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text('Giá: ${room['Price']} VNĐ / đêm'),
-        trailing: ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.blue.shade900,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: () {},
-          child: const Text('Đặt ngay'),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Navigator.pushNamed(
+            context,
+            '/customer/room-details',
+            arguments: mappedRoom,
+          );
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 150,
+              width: double.infinity,
+              color: Colors.grey.shade200,
+              child: Image.network(
+                imageUrl,
+                height: 150,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  height: 150,
+                  width: double.infinity,
+                  color: Colors.blueGrey.shade100,
+                  alignment: Alignment.center,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.hotel, size: 44, color: Colors.blueGrey.shade400),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Phòng $roomTypeName',
+                        style: TextStyle(
+                          color: Colors.blueGrey.shade700,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Phòng $roomNumber - $roomTypeName',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${_formatCurrency(price)} / đêm',
+                        style: TextStyle(color: Colors.blue.shade800, fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).primaryColor,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    onPressed: () {
+                      Navigator.pushNamed(
+                        context,
+                        '/customer/room-details',
+                        arguments: mappedRoom,
+                      );
+                    },
+                    child: const Text('Xem ngay', style: TextStyle(color: Colors.white, fontSize: 12)),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,8 +1,10 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:hotel_manager/auth/login_screen.dart';
 import 'package:hotel_manager/auth/register_screen.dart';
 import 'package:hotel_manager/home_screen.dart';
 import 'package:hotel_manager/view/guest/booking_form_screen.dart';
+import 'package:hotel_manager/view/guest/customer_booking_detail_screen.dart';
 import 'package:hotel_manager/view/guest/customer_home_screen.dart';
 import 'package:hotel_manager/view/guest/my_booking_screen.dart';
 import 'package:hotel_manager/view/guest/payment_screen.dart';
@@ -38,6 +40,14 @@ class MyApp extends StatelessWidget {
       title: 'Hotel Management App',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: false),
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: {
+          PointerDeviceKind.mouse,
+          PointerDeviceKind.touch,
+          PointerDeviceKind.stylus,
+          PointerDeviceKind.trackpad,
+        },
+      ),
 
       // TODO: BACKEND - Kiểm tra Token/Role người dùng để điều hướng màn hình khởi chạy phù hợp
       // Ví dụ: Nếu đã login -> Customer/Staff/Admin Dashboard, nếu chưa -> Guest HomeScreen
@@ -57,6 +67,7 @@ class MyApp extends StatelessWidget {
         '/customer/payment': (context) => const PaymentScreen(),
         '/customer/booking-confirmation': (context) => const BackButton(),
         '/customer/my-bookings': (context) => const MyBookingsScreen(),
+        '/customer/booking-details': (context) => const CustomerBookingDetailScreen(),
 
         '/staff/dashboard': (context) => const StaffDashboardScreen(),
         '/staff/room-matrix': (context) => const RoomMatrixScreen(),
