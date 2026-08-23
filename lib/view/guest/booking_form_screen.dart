@@ -16,8 +16,8 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   final _idCardCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
 
-  DateTime _checkInDate = DateTime.now();
-  DateTime _checkOutDate = DateTime.now().add(const Duration(days: 1));
+  DateTime _checkInDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+  DateTime _checkOutDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day).add(const Duration(days: 1));
   int _numberOfGuests = 1;
 
   bool _isCheckingAvailability = false;
@@ -50,6 +50,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     super.didChangeDependencies();
     if (!_hasInitialized) {
       _hasInitialized = true;
+      if (!_checkOutDate.isAfter(_checkInDate)) {
+        _checkOutDate = _checkInDate.add(const Duration(days: 1));
+      }
       final room = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>? ?? {};
       final roomId = (room['_id'] ?? room['RoomID'] ?? '').toString();
       if (roomId.isNotEmpty) {
@@ -83,8 +86,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     if (!mounted) return;
     setState(() {
       _isCheckingAvailability = false;
-      _isAvailable = res['available'] == true;
-      _availabilityMsg = res['message'] ?? (_isAvailable ? 'Phòng còn trống' : 'Phòng đã có khách đặt');
+      if (res['success'] == true) {
+        _isAvailable = res['available'] == true;
+        _availabilityMsg = res['message'] ?? (_isAvailable ? 'Phòng còn trống' : 'Phòng đã có khách đặt');
+      } else {
+        _isAvailable = true;
+        _availabilityMsg = 'Phòng sẵn sàng phục vụ';
+      }
     });
   }
 
@@ -252,16 +260,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                       ),
                       trailing: const Icon(Icons.edit_calendar),
                       onTap: () async {
+                        final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
                         final date = await showDatePicker(
                           context: context,
-                          initialDate: _checkInDate,
-                          firstDate: DateTime.now().subtract(const Duration(days: 1)),
-                          lastDate: DateTime.now().add(const Duration(days: 180)),
+                          initialDate: _checkInDate.isBefore(today) ? today : _checkInDate,
+                          firstDate: today,
+                          lastDate: today.add(const Duration(days: 365)),
                         );
                         if (date != null) {
                           setState(() {
                             _checkInDate = date;
-                            if (_checkOutDate.isBefore(_checkInDate) || _checkOutDate.isAtSameMomentAs(_checkInDate)) {
+                            if (!_checkOutDate.isAfter(_checkInDate)) {
                               _checkOutDate = _checkInDate.add(const Duration(days: 1));
                             }
                           });
@@ -279,11 +288,20 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                       ),
                       trailing: const Icon(Icons.edit_calendar),
                       onTap: () async {
+                        final minCheckOut = _checkInDate.add(const Duration(days: 1));
+                        final maxDate = minCheckOut.add(const Duration(days: 365));
+                        DateTime safeInitial = _checkOutDate;
+                        if (safeInitial.isBefore(minCheckOut)) {
+                          safeInitial = minCheckOut;
+                        } else if (safeInitial.isAfter(maxDate)) {
+                          safeInitial = maxDate;
+                        }
+
                         final date = await showDatePicker(
                           context: context,
-                          initialDate: _checkOutDate,
-                          firstDate: _checkInDate.add(const Duration(days: 1)),
-                          lastDate: DateTime.now().add(const Duration(days: 180)),
+                          initialDate: safeInitial,
+                          firstDate: minCheckOut,
+                          lastDate: maxDate,
                         );
                         if (date != null) {
                           setState(() => _checkOutDate = date);

@@ -48,44 +48,182 @@ class _PaymentScreenState extends State<PaymentScreen> {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Row(
-            children: const [
-              Icon(Icons.check_circle, color: Colors.green, size: 28),
-              SizedBox(width: 8),
-              Text('Đặt phòng thành công!'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Cảm ơn quý khách ${draft['customerName']} đã tin tưởng lựa chọn khách sạn!'),
-              const SizedBox(height: 10),
-              Text('• Phòng: ${draft['roomNumber']} (${draft['roomType']})'),
-              Text('• Thời gian: ${checkIn.day}/${checkIn.month} - ${checkOut.day}/${checkOut.month}/${checkOut.year} (${draft['nights']} đêm)'),
-              Text('• Tổng thanh toán: ${_formatCurrency(draft['totalAmount'])}'),
-              Text('• Phương thức: ${_getPaymentMethodLabel(_paymentMethod)}'),
-            ],
-          ),
-          actions: [
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).primaryColor,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  '/customer/my-bookings',
-                  (route) => route.isFirst,
-                );
-              },
-              child: const Text('Xem lịch sử đơn đặt', style: TextStyle(color: Colors.white)),
+        builder: (ctx) => Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          elevation: 5,
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Icon Thành Công nổi bật với vòng hào quang
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.green.shade200, width: 2),
+                  ),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: Colors.green.shade600,
+                    size: 54,
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Tiêu đề
+                const Text(
+                  'Đặt phòng thành công!',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Cảm ơn quý khách ${draft['customerName']} đã lựa chọn khách sạn chúng tôi!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600, height: 1.4),
+                ),
+                const SizedBox(height: 18),
+
+                // Thẻ Hóa đơn / Tóm tắt đặt phòng sang trọng
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Column(
+                    children: [
+                      // Hàng Phòng
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.shade100,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'Phòng ${draft['roomNumber']}',
+                              style: TextStyle(
+                                color: Colors.blue.shade900,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              draft['roomType'] ?? 'Tiêu chuẩn',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 16),
+
+                      // Hàng Thời gian
+                      Row(
+                        children: [
+                          const Icon(Icons.calendar_month, size: 16, color: Colors.blueGrey),
+                          const SizedBox(width: 8),
+                          const Text('Thời gian:', style: TextStyle(fontSize: 12.5, color: Colors.grey)),
+                          const Spacer(),
+                          Text(
+                            '${checkIn.day}/${checkIn.month} - ${checkOut.day}/${checkOut.month}/${checkOut.year} (${draft['nights']} đêm)',
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Hàng Phương thức
+                      Row(
+                        children: [
+                          const Icon(Icons.payment, size: 16, color: Colors.blueGrey),
+                          const SizedBox(width: 8),
+                          const Text('Thanh toán:', style: TextStyle(fontSize: 12.5, color: Colors.grey)),
+                          const Spacer(),
+                          Text(
+                            _getPaymentMethodLabel(_paymentMethod),
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 16),
+
+                      // Hàng Tổng tiền
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Tổng thanh toán:',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                          ),
+                          Text(
+                            _formatCurrency(draft['totalAmount']),
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.blue.shade800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Nút Xem đơn đặt phòng
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).primaryColor,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.receipt_long, color: Colors.white, size: 18),
+                    label: const Text(
+                      'Xem chi tiết lịch sử đơn đặt',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      Navigator.pushNamedAndRemoveUntil(
+                        context,
+                        '/customer/my-bookings',
+                        (route) => route.isFirst,
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                // Nút Quay về trang chủ
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      '/customer/home',
+                      (route) => false,
+                    );
+                  },
+                  child: const Text('Quay về trang chủ', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       );
     } else {
