@@ -412,14 +412,12 @@ class _CheckoutInvoiceScreenState extends State<CheckoutInvoiceScreen> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       child: DropdownButtonFormField<String>(
-                        initialValue: _paymentMethod,
+                        initialValue: 'CASH',
                         decoration: const InputDecoration(border: InputBorder.none),
                         items: const [
                           DropdownMenuItem(value: 'CASH', child: Text('💵 Tiền mặt')),
-                          DropdownMenuItem(value: 'BANK_TRANSFER', child: Text('💳 Chuyển khoản ngân hàng')),
-                          DropdownMenuItem(value: 'CREDIT_CARD', child: Text('💳 Thẻ tín dụng (POS)')),
                         ],
-                        onChanged: (val) => setState(() => _paymentMethod = val ?? 'CASH'),
+                        onChanged: (val) => setState(() => _paymentMethod = 'CASH'),
                       ),
                     ),
                   ),

@@ -173,7 +173,7 @@ class _AdminAddRoomScreenState extends State<AdminAddRoomScreen> {
                         return DropdownMenuItem<String>(
                           value: id,
                           child: Text(
-                            '$typeName (${basePrice}₫)',
+                            '$typeName ($basePrice₫)',
                             overflow: TextOverflow.ellipsis,
                           ),
                         );

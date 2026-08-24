@@ -216,7 +216,7 @@ class _AdminRoomDetailScreenState extends State<AdminRoomDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(
-                            value: _selectedStatus,
+                            initialValue: _selectedStatus,
                             decoration: const InputDecoration(
                               border: OutlineInputBorder(),
                             ),

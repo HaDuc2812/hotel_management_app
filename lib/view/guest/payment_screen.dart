@@ -315,38 +315,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const SizedBox(height: 24),
 
             const Text(
-              'Chọn phương thức thanh toán',
+              'Phương thức thanh toán',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
 
-            // Danh sách lựa chọn thanh toán
-            _buildPaymentOption(
-              value: 'BANK_TRANSFER',
-              title: 'Chuyển khoản Ngân hàng (QR Code)',
-              subtitle: 'Chuyển khoản nhanh qua VietQR 24/7',
-              icon: Icons.qr_code_2,
-              iconColor: Colors.blue,
-            ),
-            _buildPaymentOption(
-              value: 'MOMO',
-              title: 'Ví điện tử MoMo',
-              subtitle: 'Thanh toán trực tiếp qua ứng dụng MoMo',
-              icon: Icons.account_balance_wallet,
-              iconColor: Colors.pink,
-            ),
-            _buildPaymentOption(
-              value: 'VNPAY',
-              title: 'Cổng thanh toán VNPay',
-              subtitle: 'Thẻ ATM nội địa / Visa / Mastercard',
-              icon: Icons.credit_card,
-              iconColor: Colors.red,
-            ),
+            // Chỉ hỗ trợ thanh toán tiền mặt tại quầy
             _buildPaymentOption(
               value: 'CASH',
-              title: 'Thanh toán tại quầy lễ tân',
-              subtitle: 'Thanh toán bằng tiền mặt khi làm thủ tục nhận phòng',
-              icon: Icons.money,
+              title: 'Thanh toán tiền mặt tại quầy Lễ tân',
+              subtitle: 'Thanh toán trực tiếp bằng tiền mặt khi làm thủ tục nhận phòng tại khách sạn',
+              icon: Icons.payments_outlined,
               iconColor: Colors.green,
             ),
 
@@ -418,14 +397,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
           child: Icon(icon, color: iconColor),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-        trailing: Radio<String>(
-          value: value,
-          groupValue: _paymentMethod,
-          onChanged: (val) {
-            if (val != null) setState(() => _paymentMethod = val);
-          },
+        trailing: Icon(
+          isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
+          color: isSelected ? Colors.green : Colors.grey,
         ),
         onTap: () => setState(() => _paymentMethod = value),
       ),

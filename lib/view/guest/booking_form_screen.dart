@@ -429,7 +429,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 key: ValueKey('guest_dropdown_${maxGuests}_$_numberOfGuests'),
-                value: _numberOfGuests > maxGuests ? maxGuests : _numberOfGuests,
+                initialValue: _numberOfGuests > maxGuests ? maxGuests : _numberOfGuests,
                 decoration: InputDecoration(
                   labelText: 'Số lượng khách (Tối đa $maxGuests người)',
                   prefixIcon: const Icon(Icons.group_outlined),

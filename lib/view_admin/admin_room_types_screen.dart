@@ -210,7 +210,7 @@ class _AdminRoomTypesScreenState extends State<AdminRoomTypesScreen> {
                           Expanded(
                             flex: 2,
                             child: DropdownButtonFormField<int>(
-                              value: int.tryParse(capCtrl.text) != null && int.parse(capCtrl.text) >= 1 && int.parse(capCtrl.text) <= 10
+                              initialValue: int.tryParse(capCtrl.text) != null && int.parse(capCtrl.text) >= 1 && int.parse(capCtrl.text) <= 10
                                   ? int.parse(capCtrl.text)
                                   : 2,
                               decoration: InputDecoration(

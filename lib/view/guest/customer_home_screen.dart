@@ -234,22 +234,81 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
                     const SizedBox(height: 12),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildServiceItem(Icons.hotel, 'Phòng nghỉ', Colors.blue, onTap: () => Navigator.pushNamed(context, '/customer/rooms')),
-                        _buildServiceItem(Icons.restaurant, 'Ẩm thực', Colors.orange),
-                        _buildServiceItem(Icons.pool, 'Hồ bơi', Colors.teal),
-                        _buildServiceItem(
-                          Icons.receipt_long,
-                          'Lịch sử đơn',
-                          Colors.purple,
-                          onTap: () {
-                            if (!_isLoggedIn) {
-                              _showLoginRequiredDialog();
-                            } else {
-                              Navigator.pushNamed(context, '/customer/my-bookings');
-                            }
-                          },
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => Navigator.pushNamed(context, '/customer/rooms'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.shade50,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: Colors.blue.shade100),
+                              ),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 20,
+                                    backgroundColor: Colors.blue.shade100,
+                                    child: Icon(Icons.hotel, color: Colors.blue.shade800, size: 22),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Đặt phòng', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                                        SizedBox(height: 2),
+                                        Text('Xem danh sách', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              if (!_isLoggedIn) {
+                                _showLoginRequiredDialog();
+                              } else {
+                                Navigator.pushNamed(context, '/customer/my-bookings');
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: Colors.purple.shade50,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: Colors.purple.shade100),
+                              ),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 20,
+                                    backgroundColor: Colors.purple.shade100,
+                                    child: Icon(Icons.receipt_long, color: Colors.purple.shade800, size: 22),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Lịch sử đơn', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                                        SizedBox(height: 2),
+                                        Text('Đơn đặt của bạn', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -346,29 +405,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  Widget _buildServiceItem(IconData icon, String label, Color color, {VoidCallback? onTap}) {
-    return InkWell(
-      onTap: onTap ?? () {},
-      borderRadius: BorderRadius.circular(12),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: color.withAlpha(25),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildFeaturedRoomCard(Map<String, dynamic> raw) {
     final rt = raw['roomTypeId'];

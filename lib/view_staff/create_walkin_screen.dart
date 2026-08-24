@@ -452,7 +452,7 @@ class _CreateWalkInScreenState extends State<CreateWalkInScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             isExpanded: true,
-                            initialValue: _paymentMethod,
+                            initialValue: 'CASH',
                             decoration: InputDecoration(
                               labelText: 'Hình thức',
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -462,16 +462,8 @@ class _CreateWalkInScreenState extends State<CreateWalkInScreen> {
                                 value: 'CASH',
                                 child: Text('Tiền mặt', overflow: TextOverflow.ellipsis),
                               ),
-                              DropdownMenuItem(
-                                value: 'BANK_TRANSFER',
-                                child: Text('Chuyển khoản', overflow: TextOverflow.ellipsis),
-                              ),
-                              DropdownMenuItem(
-                                value: 'CREDIT_CARD',
-                                child: Text('Thẻ Visa/Master', overflow: TextOverflow.ellipsis),
-                              ),
                             ],
-                            onChanged: (val) => setState(() => _paymentMethod = val ?? 'CASH'),
+                            onChanged: (val) => setState(() => _paymentMethod = 'CASH'),
                           ),
                         ),
                       ],
